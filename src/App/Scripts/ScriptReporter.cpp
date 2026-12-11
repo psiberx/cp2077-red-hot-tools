@@ -1,6 +1,6 @@
 #include "ScriptReporter.hpp"
 #include "App/Environment.hpp"
-#include "Red/GameEngine.hpp"
+#include "Red/Shared/GameEngine.hpp"
 
 void App::ScriptReporter::ShowErrorBox(const char* aCaption, const char* aMessage)
 {
@@ -77,7 +77,7 @@ bool App::ScriptReporter::OnInvokeSCC(Red::CString& aSourceDir, Red::CString& aB
 }
 
 bool App::ScriptReporter::OnLoadScripts(Red::CBaseEngine& aEngine, Red::CString& aPath, uint64_t aTimestamp,
-                                        uint64_t a4)
+                                        void* a4, bool a5)
 {
     // This is a fallback mode which never works for the release game
     if (!aTimestamp)
@@ -92,7 +92,7 @@ bool App::ScriptReporter::OnLoadScripts(Red::CBaseEngine& aEngine, Red::CString&
     // When enabled the errors will be added to the CBaseEngine::scriptsValidationErrors
     aEngine.scriptsSilentValidation = true;
 
-    bool success = Raw::CBaseEngine::LoadScripts(aEngine, aPath, aTimestamp, a4);
+    bool success = Raw::CBaseEngine::LoadScripts(aEngine, aPath, aTimestamp, a4, a5);
 
     if (!success && !aEngine.scriptsValidationErrors.IsEmpty())
     {

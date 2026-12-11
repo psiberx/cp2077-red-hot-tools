@@ -64,7 +64,14 @@ bool Red::ScriptBinder::CreateFunction(ScriptFunction* aFunc, ScriptReport& aRep
 
 void Red::ScriptBinder::TranslateBytecode(DynArray<ScriptDefinition*>& aDefinitions)
 {
-    using func_t = void (*)(ScriptBinder*, DynArray<ScriptDefinition*>&);
+    using func_t = void (*)(ScriptBinder*, ScriptDefinition*);
     static UniversalRelocFunc<func_t> func(AddressLib::ScriptBinder_TranslateBytecode);
-    func(this, aDefinitions);
+
+    for (const auto definition : aDefinitions)
+    {
+        if (definition->GetType() == EScriptDefinition::Function)
+        {
+            func(this, definition);
+        }
+    }
 }

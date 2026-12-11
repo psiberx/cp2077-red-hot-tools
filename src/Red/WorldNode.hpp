@@ -1,8 +1,6 @@
 #pragma once
 
-#include "Red/Common.hpp"
 #include "Red/Rendering.hpp"
-#include "Red/StreamingSector.hpp"
 
 namespace Red
 {
@@ -222,13 +220,13 @@ constexpr auto Initialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::WorldNodeInstance_Initialize,
     /* type = */ bool (*)(Red::worldINodeInstance*, Red::worldCompiledNodeInstanceSetupInfo*, void*)>();
 
-constexpr auto Attach = Core::RawFunc<
-    /* addr = */ Red::AddressLib::WorldNodeInstance_Attach,
-    /* type = */ bool (*)(Red::worldINodeInstance*, void*)>();
-
-constexpr auto Detach = Core::RawFunc<
-    /* addr = */ Red::AddressLib::WorldNodeInstance_Detach,
-    /* type = */ bool (*)(Red::worldINodeInstance*, void*)>();
+// constexpr auto Attach = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::WorldNodeInstance_Attach,
+//     /* type = */ bool (*)(Red::worldINodeInstance*, void*)>();
+//
+// constexpr auto Detach = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::WorldNodeInstance_Detach,
+//     /* type = */ bool (*)(Red::worldINodeInstance*, void*)>();
 
 constexpr auto SetVisibility = Core::RawFunc<
     /* addr = */ Red::AddressLib::WorldNodeInstance_SetVisibility,
@@ -242,36 +240,36 @@ constexpr auto UpdateVisibility = Core::RawVFunc<
 namespace Raw::WorldMeshNodeInstance
 {
 using Mesh = Core::OffsetPtr<0x98, Red::Handle<Red::CMesh>>;
-using RenderProxy = Core::OffsetPtr<0xC8, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0xC8, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldBendedMeshNodeInstance
 {
 using Mesh = Core::OffsetPtr<0xA0, Red::Handle<Red::CMesh>>;
-using RenderProxy = Core::OffsetPtr<0xE0, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0xE0, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldStaticDecalNodeInstance
 {
 using Material = Core::OffsetPtr<0xA0, Red::Handle<Red::IMaterial>>;
-using RenderProxy = Core::OffsetPtr<0xB0, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0xB0, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldPhysicalDestructionNodeInstance
 {
-using RenderProxy = Core::OffsetPtr<0x1D8, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0x1D8, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldInstancedDestructibleMeshNodeInstance
 {
 using Mesh = Core::OffsetPtr<0x170, Red::Handle<Red::CMesh>>;
-using RenderProxy = Core::OffsetPtr<0x190, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0x190, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldInstancedMeshNodeInstance
 {
 using Mesh = Core::OffsetPtr<0xB8, Red::Handle<Red::CMesh>>;
-using RenderProxies = Core::OffsetPtr<0xE8, Red::DynArray<Red::SharedPtr<Red::RenderProxy>>>;
+using RenderProxies = Core::OffsetPtr<0xE8, Red::DynArray<Red::RenderProxyPtr>>;
 }
 
 namespace Raw::WorldInstancedOccluderNodeInstance
@@ -282,7 +280,7 @@ using Mesh = Core::OffsetPtr<0xA0, Red::Handle<Red::CMesh>>;
 namespace Raw::WorldTerrainMeshNodeInstance
 {
 using Mesh = Core::OffsetPtr<0xB0, Red::Handle<Red::CMesh>>;
-using RenderProxies = Core::OffsetPtr<0xC0, Red::DynArray<Red::SharedPtr<Red::RenderProxy>>>;
+using RenderProxies = Core::OffsetPtr<0xC0, Red::DynArray<Red::RenderProxyPtr>>;
 }
 
 namespace Raw::WorldTerrainCollisionNodeInstance
@@ -294,7 +292,7 @@ namespace Raw::WorldFoliageNodeInstance
 {
 using Mesh = Core::OffsetPtr<0xB8, Red::Handle<Red::CMesh>>;
 using Foliage = Core::OffsetPtr<0xD8, Red::Handle<Red::worldFoliageCompiledResource>>;
-using RenderProxies = Core::OffsetPtr<0xF8, Red::DynArray<Red::SharedPtr<Red::RenderProxy>>>;
+using RenderProxies = Core::OffsetPtr<0xF8, Red::DynArray<Red::RenderProxyPtr>>;
 using BoundingBoxes = Core::OffsetPtr<0x108, Red::DynArray<Red::Box>>;
 }
 
@@ -305,18 +303,18 @@ using Entity = Core::OffsetPtr<0xA0, Red::Handle<Red::Entity>>;
 
 namespace Raw::WorldStaticLightNodeInstance
 {
-using RenderProxy = Core::OffsetPtr<0xB0, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0xB0, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldStaticParticleNodeInstance
 {
 using ParticleSystem = Core::OffsetPtr<0xA0, Red::Handle<Red::CParticleSystem>>;
-using RenderProxy = Core::OffsetPtr<0xB0, Red::SharedPtr<Red::RenderProxy>>;
+using RenderProxy = Core::OffsetPtr<0xB0, Red::RenderProxyPtr>;
 }
 
 namespace Raw::WorldCollisionNodeInstance
 {
-using Node = Core::OffsetPtr<0x60, Red::Handle<Red::worldCollisionNode>>;
+using Node = Core::OffsetPtr<0x60, Red::Handle<Red::worldNode>>;
 using PrimaryProxyID = Core::OffsetPtr<0x90, uint32_t>;
 using SecondaryProxyID = Core::OffsetPtr<0x94, uint32_t>;
 }

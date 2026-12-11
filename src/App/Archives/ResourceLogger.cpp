@@ -1,7 +1,6 @@
 #include "ResourceLogger.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/ResourceDepot.hpp"
 
 void App::ResourceLogger::OnBootstrap()
 {
@@ -9,23 +8,25 @@ void App::ResourceLogger::OnBootstrap()
     HookBefore<Raw::ResourceReference::EnsureLoaded>(&OnReferenceEnsureLoaded);
 }
 
-void App::ResourceLogger::OnRequestResource(Red::ResourceDepot* aDepot, const uintptr_t* aResourceHandle,
-                                             Red::ResourcePath aResourcePath, const int32_t* aArchiveHandle)
+void App::ResourceLogger::OnRequestResource(Red::ResourceDepot* aDepot,
+                           Red::IAsyncSourcePtr& aOut,
+                           Red::ResourcePath aPath,
+                           Red::RawDiskPosition& aArchive)
 {
-    if (!*aResourceHandle)
+    if (!aOut)
     {
-        if (s_knownBrokenPaths.contains(aResourcePath))
+        if (s_knownBrokenPaths.contains(aPath))
             return;
 
-        auto archiveInfo = GetArchiveInfo(aDepot, aArchiveHandle);
+        auto archiveInfo = GetArchiveInfo(aDepot, aArchive);
 
         if (archiveInfo.scope == Red::ArchiveScope::Content || archiveInfo.scope == Red::ArchiveScope::DLC)
             return;
 
-        auto resourcePathStr = Core::Resolve<ResourcePathRegistry>()->ResolvePath(aResourcePath);
+        auto resourcePathStr = Core::Resolve<ResourcePathRegistry>()->ResolvePath(aPath);
 
         LogWarning(R"(Resource not found: hash={} path="{}" archive="{}")",
-                   aResourcePath.hash,
+                   aPath.hash,
                    !resourcePathStr.empty() ? resourcePathStr.data() : "?",
                    !archiveInfo.path.empty() ? archiveInfo.path.data() : "?");
     }
@@ -46,16 +47,16 @@ void App::ResourceLogger::OnReferenceEnsureLoaded(Red::ResourceReference<>* aRef
 }
 
 App::ResourceLogger::ArchiveInfo App::ResourceLogger::GetArchiveInfo(Red::ResourceDepot* aDepot,
-                                                                       const int32_t* aArchiveHandle)
+                                                                     const Red::RawDiskPosition& aArchive)
 {
-    if (!aArchiveHandle || !*aArchiveHandle)
+    if (!aArchive.handle)
         return {};
 
     for (const auto& group : aDepot->groups)
     {
         for (const auto& archive : group.archives)
         {
-            if (archive.asyncHandle == *aArchiveHandle)
+            if (archive.asyncHandle == aArchive.handle)
             {
                 return {group.scope, {archive.path.c_str() + group.basePath.Length()}};
             }

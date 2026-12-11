@@ -1,9 +1,8 @@
 #include "InkWidgetCollector.hpp"
+#include "Red/InkLayer.hpp"
 #include "Red/InkWindow.hpp"
-
-App::InkWidgetCollector::InkWidgetCollector()
-{
-}
+#include "Red/Shared/InkLibrary.hpp"
+#include "Red/Shared/InkSystem.hpp"
 
 void App::InkWidgetCollector::OnBootstrap()
 {

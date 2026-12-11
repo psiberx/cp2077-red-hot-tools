@@ -3,8 +3,6 @@
 #include "Core/Foundation/Feature.hpp"
 #include "Core/Hooking/HookingAgent.hpp"
 #include "Core/Logging/LoggingAgent.hpp"
-#include "Red/StreamingSector.hpp"
-#include "Red/WorldNode.hpp"
 
 namespace App
 {
@@ -74,8 +72,8 @@ protected:
     void OnBootstrap() override;
 
     static void OnStreamingSectorLoad(Red::worldStreamingSector* aSector, uint64_t);
-    static void OnStreamingSectorDestruct(Red::worldStreamingSector* aSector);
-    static void OnNodeInstanceInitialize(Red::worldINodeInstance* aNodeInstance,
+    static void OnStreamingSectorDestruct(Red::worldStreamingSector* aSector, uint8_t);
+    static void OnNodeInstanceInitialize(bool& aSuccess, Red::worldINodeInstance* aNodeInstance,
                                          Red::worldCompiledNodeInstanceSetupInfo* aNodeSetup, void*);
     static void OnNodeInstanceAttach(Red::worldINodeInstance* aNodeInstance, void*);
     static void OnNodeInstanceDetach(Red::worldINodeInstance* aNodeInstance, void*);

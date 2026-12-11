@@ -4,7 +4,7 @@ namespace Raw::StreamingSector
 {
 constexpr auto Destruct = Core::RawFunc<
     /* addr = */ Red::AddressLib::StreamingSector_dtor,
-    /* type = */ void (*)(Red::worldStreamingSector* aSector)>();
+    /* type = */ void (*)(Red::worldStreamingSector* aSector, uint8_t a2)>();
 
 constexpr auto PostLoad = Core::RawFunc<
     /* addr = */ Red::AddressLib::StreamingSector_OnReady,

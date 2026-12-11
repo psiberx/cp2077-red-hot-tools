@@ -26,6 +26,8 @@ public:
     static uint64_t GetComponentSourceHash(const Red::Handle<Red::IComponent>& aComponent);
     static Red::CName GetComponentSourceDefinition(const Red::Handle<Red::IComponent>& aComponent);
     static Red::DynArray<Red::CName> GetComponentAppearances(const Red::Handle<Red::IComponent>& aComponent);
+    static void LoadComponentAppearance(const Red::Handle<Red::IComponent>& aComponent,
+                                        Red::Optional<bool, true> aRefresh, Red::Optional<bool, false> aWait);
 
     static Red::CString GetResourcePath(uint64_t aHash);
     static Red::CString GetReferencePath(const Red::Handle<Red::ISerializable>& aInstace, Red::CName aPropName);
@@ -56,8 +58,10 @@ RTTI_DEFINE_CLASS(App::Facade, App::Project::Name, {
     RTTI_METHOD(GetEntityTemplatePath);
     RTTI_METHOD(GetEntityVisualTags);
 
-    RTTI_METHOD(GetComponentAppearanceResourceHash);
-    RTTI_METHOD(GetComponentAppearanceDefinition);
+    RTTI_METHOD(GetComponentSourceHash);
+    RTTI_METHOD(GetComponentSourceDefinition);
+    RTTI_METHOD(GetComponentAppearances);
+    RTTI_METHOD(LoadComponentAppearance);
 
     RTTI_METHOD(GetResourcePath);
     RTTI_METHOD(GetReferencePath);

@@ -1,12 +1,14 @@
 #include "WorldNodeRegistry.hpp"
+#include "Red/StreamingSector.hpp"
+#include "Red/WorldNode.hpp"
 
 void App::WorldNodeRegistry::OnBootstrap()
 {
     Hook<Raw::StreamingSector::PostLoad>(&OnStreamingSectorLoad);
     HookBefore<Raw::StreamingSector::Destruct>(&OnStreamingSectorDestruct);
     HookAfter<Raw::WorldNodeInstance::Initialize>(&OnNodeInstanceInitialize);
-    HookAfter<Raw::WorldNodeInstance::Attach>(&OnNodeInstanceAttach);
-    HookBefore<Raw::WorldNodeInstance::Detach>(&OnNodeInstanceDetach);
+    // HookAfter<Raw::WorldNodeInstance::Attach>(&OnNodeInstanceAttach);
+    // HookBefore<Raw::WorldNodeInstance::Detach>(&OnNodeInstanceDetach);
 }
 
 void App::WorldNodeRegistry::OnStreamingSectorLoad(Red::worldStreamingSector* aSector, uint64_t a2)
@@ -197,8 +199,16 @@ void App::WorldNodeRegistry::OnStreamingSectorLoad(Red::worldStreamingSector* aS
     }
 }
 
-void App::WorldNodeRegistry::OnStreamingSectorDestruct(Red::worldStreamingSector* aSector)
+void App::WorldNodeRegistry::OnStreamingSectorDestruct(Red::worldStreamingSector* aSector, uint8_t)
 {
+    for (auto& nodeSetup : aSector->compiled.buffer.nodeSetups)
+    {
+        for (const auto& watcher : s_watchers)
+        {
+            watcher->OnNodeStreamedOut(reinterpret_cast<uint64_t>(&nodeSetup));
+        }
+    }
+
     std::scoped_lock _(s_nodeStaticDataLock, s_nodeInstanceDataLock);
 
     size_t erased = 0;
@@ -225,13 +235,25 @@ void App::WorldNodeRegistry::OnStreamingSectorDestruct(Red::worldStreamingSector
 #endif
 }
 
-void App::WorldNodeRegistry::OnNodeInstanceInitialize(Red::worldINodeInstance* aNodeInstance,
+void App::WorldNodeRegistry::OnNodeInstanceInitialize(bool& aSuccess, Red::worldINodeInstance* aNodeInstance,
                                                       Red::worldCompiledNodeInstanceSetupInfo* aNodeSetup, void*)
 {
-    std::unique_lock _(s_nodeInstanceDataLock);
-    s_nodeSetupToRuntimeDataMap[aNodeSetup] = {aNodeSetup, Red::AsWeakHandle(aNodeInstance),
-                                               Raw::WorldNodeInstance::Node::Ref(aNodeInstance)};
-    s_nodeInstanceToNodeSetupMap[aNodeInstance] = aNodeSetup;
+    if (!aSuccess)
+    {
+        return;
+    }
+
+    {
+        std::unique_lock _(s_nodeInstanceDataLock);
+        s_nodeSetupToRuntimeDataMap[aNodeSetup] = {aNodeSetup, Red::AsWeakHandle(aNodeInstance),
+                                                   Raw::WorldNodeInstance::Node::Ref(aNodeInstance)};
+        s_nodeInstanceToNodeSetupMap[aNodeInstance] = aNodeSetup;
+    }
+
+    for (const auto& watcher : s_watchers)
+    {
+        watcher->OnNodeStreamedIn(reinterpret_cast<uint64_t>(aNodeSetup), aNodeSetup->node, aNodeInstance, aNodeSetup);
+    }
 }
 
 void App::WorldNodeRegistry::OnNodeInstanceAttach(Red::worldINodeInstance* aNodeInstance, void*)

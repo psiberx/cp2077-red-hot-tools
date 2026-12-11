@@ -21,7 +21,7 @@ public:
 
 protected:
     void OnBootstrap() override;
-    static bool OnLoadScripts(Red::CBaseEngine& aEngine, Red::CString& aPath, uint64_t a3, uint64_t a4);
+    static bool OnLoadScripts(Red::CBaseEngine& aEngine, Red::CString& aPath, uint64_t a3, void* a4, bool a5);
     static bool OnInvokeSCC(Red::CString& aSourceDir, Red::CString& aBlobPath, uint8_t aProfile, int64_t a4, int32_t a5,
                             int32_t a6, Red::CString* aOutput);
 

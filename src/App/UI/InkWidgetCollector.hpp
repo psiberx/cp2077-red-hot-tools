@@ -3,10 +3,7 @@
 #include "Core/Foundation/Feature.hpp"
 #include "Core/Hooking/HookingAgent.hpp"
 #include "Core/Logging/LoggingAgent.hpp"
-#include "Red/InkLayer.hpp"
-#include "Red/InkLibrary.hpp"
-#include "Red/InkSpawner.hpp"
-#include "Red/InkSystem.hpp"
+#include "Red/Shared/InkSpawner.hpp"
 #include "Red/InkWidget.hpp"
 
 namespace App
@@ -71,8 +68,6 @@ class InkWidgetCollector
     , public Core::HookingAgent
 {
 public:
-    InkWidgetCollector();
-
     Red::DynArray<InkLayerExtendedData> CollectLayers();
     InkWidgetCollectionData CollectHoveredWidgets();
 

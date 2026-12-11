@@ -51,3 +51,47 @@ constexpr auto AddWidget = Core::RawFunc<
     /* type = */ void (*)(Red::inkWidgetContext& aContext, const Red::WeakHandle<Red::inkWidget>& aWidget,
                           bool aVisible, bool aAffectsLayoutWhenHidden)>();
 }
+
+namespace Red
+{
+inline inkWidgetContext::inkWidgetContext(inkWidgetContext& aOther)
+{
+    Raw::inkWidgetContext::Clone(*this, aOther);
+}
+
+inline inkWidgetContext::inkWidgetContext(inkWidgetContext& aOther, inkPointerHandler* aPointerHandler)
+{
+    Raw::inkWidgetContext::Clone(*this, aOther);
+    pointerHandler = aPointerHandler;
+}
+
+inline void inkWidgetContext::AddInteractiveWidget(const WeakHandle<inkWidget>& aWidget,
+                                                 bool aVisible, bool aAffectsLayout)
+{
+    Raw::inkWidgetContext::AddWidget(*this, aWidget, aVisible, aAffectsLayout);
+}
+
+inline const inkDrawContext* inkDrawContext::Resolve(const Handle<inkWidget>& aWidget)
+{
+    Handle<inkWidget> parentWidget;
+
+    {
+        std::shared_lock _(aWidget->parentLock);
+        parentWidget = aWidget->parentWidget.Lock();
+    }
+
+    if (parentWidget)
+    {
+        const auto& drawContexts = *Raw::inkWidget::DrawContexts::Ref(parentWidget);
+        for (const auto& drawContext : drawContexts)
+        {
+            if (drawContext.widget.instance == aWidget)
+            {
+                return &drawContext;
+            }
+        }
+    }
+
+    return nullptr;
+}
+}

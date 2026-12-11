@@ -4,13 +4,13 @@
 #include "App/Scripts/ScriptReporter.hpp"
 #include "Core/Facades/Container.hpp"
 #include "Red/EngineConfig.hpp"
-#include "Red/GameEngine.hpp"
 #include "Red/RawDynArray.hpp"
 #include "Red/ScriptBinder.hpp"
 #include "Red/ScriptBundle.hpp"
 #include "Red/ScriptCompiler.hpp"
 #include "Red/ScriptReport.hpp"
 #include "Red/ScriptValidator.hpp"
+#include "Red/Shared/GameEngine.hpp"
 
 App::ScriptLoader::ScriptLoader(std::filesystem::path aSourceDir, std::filesystem::path aCachePath)
     : m_scriptSourceDir(std::move(aSourceDir))
@@ -35,7 +35,7 @@ void App::ScriptLoader::ReloadScripts()
 
     LogInfo("[ScriptLoader] Scripts reload requested.");
 
-    HookOnceAfter<Raw::CBaseEngine::MainLoopTick>([this]() {
+    HookOnceAfter<Raw::CBaseEngine::ProcessMainLoopFrame>([this]() {
         Red::ScriptBundle bundle;
         Red::ScriptReport report;
 
@@ -282,10 +282,10 @@ void App::ScriptLoader::ClearScriptedProperties(Red::CClass* aClass)
     memberFuncs->size = 0;
     staticFuncs->size = 0;
 
-    const auto unkE0 = aClass->unkE0;
-    aClass->unkE0 = 0;
+    const auto defaultObject = aClass->defaultObject;
+    aClass->defaultObject = nullptr;
     aClass->ClearScriptedData();
-    aClass->unkE0 = unkE0;
+    aClass->defaultObject = defaultObject;
 
     memberFuncs->size = numMemberFuncs;
     staticFuncs->size = numStaticFuncs;

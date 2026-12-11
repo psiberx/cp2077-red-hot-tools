@@ -5,7 +5,8 @@
 #include "App/Scripts/ScriptLoader.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/Scripting.hpp"
+#include "Red/Shared/Mesh.hpp"
+#include "Red/Shared/ISerializable.hpp"
 
 Red::CString App::Facade::GetVersion()
 {
@@ -72,9 +73,7 @@ uint64_t App::Facade::GetObjectHash(const Red::WeakHandle<Red::ISerializable>& a
 
 Red::Handle<Red::ISerializable> App::Facade::CloneObject(const Red::Handle<Red::ISerializable>& aInstace)
 {
-    Red::Handle<Red::ISerializable> clone;
-    Raw::ISerializable::Clone(clone, aInstace);
-    return clone;
+    return Red::CopyObject(aInstace);
 }
 
 Red::DynArray<Red::Handle<Red::IComponent>> App::Facade::GetEntityComponents(const Red::WeakHandle<Red::Entity>& aEntity)
@@ -151,6 +150,70 @@ uint64_t App::Facade::GetComponentSourceHash(const Red::Handle<Red::IComponent>&
 Red::CName App::Facade::GetComponentSourceDefinition(const Red::Handle<Red::IComponent>& aComponent)
 {
     return aComponent->appearanceName;
+}
+
+Red::DynArray<Red::CName> App::Facade::GetComponentAppearances(const Red::Handle<Red::IComponent>& aComponent)
+{
+    Red::DynArray<Red::CName> result;
+    Red::Handle<Red::CMesh> mesh;
+
+    if (auto meshComponent = Red::Cast<Red::entMeshComponent>(aComponent))
+    {
+        mesh = *reinterpret_cast<Red::Handle<Red::CMesh>*>(&meshComponent->unk158);
+    }
+    else if (auto skinnedComponent = Red::Cast<Red::entSkinnedMeshComponent>(aComponent))
+    {
+        mesh = skinnedComponent->meshHandle;
+    }
+    else if (auto morphComponent = Red::Cast<Red::entMorphTargetSkinnedMeshComponent>(aComponent))
+    {
+        if (morphComponent->meshHandle && morphComponent->meshHandle->baseMesh.token)
+        {
+            mesh = morphComponent->meshHandle->baseMesh.token->resource;
+        }
+    }
+
+    if (mesh)
+    {
+        result.Reserve(mesh->appearances.Size());
+
+        for (const auto& appearance : mesh->appearances)
+        {
+            result.PushBack(appearance->name);
+        }
+    }
+
+    return result;
+}
+
+void App::Facade::LoadComponentAppearance(const Red::Handle<Red::IComponent>& aComponent,
+                                          Red::Optional<bool, true> aRefresh, Red::Optional<bool, false> aWait)
+{
+    if (!aComponent->owner || !Red::IsInstanceOf<Red::IVisualComponent>(aComponent))
+    {
+        return;
+    }
+
+    Red::JobQueue jobQueue;
+    Raw::MeshComponent::LoadResource(aComponent, jobQueue);
+
+    if (aRefresh)
+    {
+        jobQueue.Dispatch([componentWeak = Red::ToWeakHandle(aComponent)] {
+            if (auto component = componentWeak.Lock())
+            {
+                if (component->owner)
+                {
+                    Raw::MeshComponent::RefreshAppearance(component);
+                }
+            }
+        });
+    }
+
+    if (aWait)
+    {
+        Red::WaitForQueue(jobQueue, std::chrono::milliseconds(5000));
+    }
 }
 
 Red::DynArray<Red::WeakHandle<Red::ISerializable>> App::Facade::GetAllHandles()

@@ -1,5 +1,5 @@
 #include "TweakLoader.hpp"
-#include "Red/GameEngine.hpp"
+#include "Red/Shared/GameEngine.hpp"
 
 App::TweakLoader::TweakLoader(std::filesystem::path aTweaksDir)
     : m_tweaksDir(std::move(aTweaksDir))
@@ -8,7 +8,7 @@ App::TweakLoader::TweakLoader(std::filesystem::path aTweaksDir)
 
 void App::TweakLoader::ReloadTweaks()
 {
-    HookOnceAfter<Raw::CBaseEngine::MainLoopTick>(+[]() {
+    HookOnceAfter<Raw::CBaseEngine::ProcessMainLoopFrame>(+[]() {
         Red::CallStatic("TweakXL", "Reload", nullptr);
     });
 }

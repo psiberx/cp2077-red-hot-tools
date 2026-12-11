@@ -1,5 +1,5 @@
 #include "ScriptBundle.hpp"
-#include "Red/FileSystem.hpp"
+#include "Red/FileManager.hpp"
 
 Red::ScriptBundle::ScriptBundle()
 {
@@ -17,17 +17,16 @@ Red::ScriptBundle::~ScriptBundle()
 
 bool Red::ScriptBundle::Read(const CString& aPath)
 {
-    auto file = FileSystem::Get()->Open(aPath, 1);
-    if (file)
-    {
-        using func_t = bool (*)(ScriptBundle*, uint64_t);
-        static UniversalRelocFunc<func_t> func(AddressLib::ScriptBundle_Read);
-        return func(this, file.ptr);
-    }
-    else
+    auto file = FileManager::Get()->CreateFileReader(aPath, 1);
+
+    if (!file)
     {
         return false;
     }
+
+    using func_t = bool (*)(ScriptBundle*, IFile*);
+    static UniversalRelocFunc<func_t> func(AddressLib::ScriptBundle_Read);
+    return func(this, file);
 }
 
 Red::DynArray<Red::ScriptDefinition*> Red::ScriptBundle::Collect(bool aDeep) const

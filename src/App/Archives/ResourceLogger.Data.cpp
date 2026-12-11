@@ -2,6 +2,7 @@
 
 Core::Set<Red::ResourcePath> App::ResourceLogger::s_knownBrokenPaths = {
     11667225134805795463ull,
+    14029023581072192580ull, // engine\meshes\editor\box_occluder.w2mesh
     16905695163656296102ull, // base\localization\ru-ru\voiceovermap.json
     11096380914756954598ull, // base\localization\ru-ru\voiceovermap_1.json
     13599273398505966278ull, // base\localization\ru-ru\voiceovermap_helmet.json

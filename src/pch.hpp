@@ -19,7 +19,9 @@
 
 #include <RED4ext/RED4ext.hpp>
 
+#include <RED4ext/Buffer.hpp>
 #include <RED4ext/Containers/Span.hpp>
+#include <RED4ext/Containers/StaticArray.hpp>
 #include <RED4ext/ResourceDepot.hpp>
 #include <RED4ext/ResourceLoader.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Box.hpp>
@@ -27,10 +29,14 @@
 #include <RED4ext/Scripting/Natives/Generated/CMesh.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CParticleSystem.hpp>
 #include <RED4ext/Scripting/Natives/Generated/DynamicTexture.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ECookingPlatform.hpp>
 #include <RED4ext/Scripting/Natives/Generated/EInputKey.hpp>
 #include <RED4ext/Scripting/Natives/Generated/IDynamicTextureGenerator.hpp>
 #include <RED4ext/Scripting/Natives/Generated/IRenderResourceBlob.hpp>
+#include <RED4ext/Scripting/Natives/Generated/MorphTargetMesh.hpp>
+#include <RED4ext/Scripting/Natives/Generated/Quaternion.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Transform.hpp>
+#include <RED4ext/Scripting/Natives/Generated/Vector3.hpp>
 #include <RED4ext/Scripting/Natives/Generated/community/CommunityTemplateData.hpp>
 #include <RED4ext/Scripting/Natives/Generated/community/SpawnEntry.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/AppearanceProxyMeshComponent.hpp>
@@ -43,6 +49,7 @@
 #include <RED4ext/Scripting/Natives/Generated/ent/ITransformBinding.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/IVisualComponent.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/MeshComponent.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ent/MorphTargetSkinnedMeshComponent.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/PhysicalDestructionComponent.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/PhysicalMeshComponent.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ent/PhysicalSkinnedMeshComponent.hpp>
@@ -105,6 +112,7 @@
 #include <RED4ext/Scripting/Natives/Generated/physics/PhysicalJointPin.hpp>
 #include <RED4ext/Scripting/Natives/Generated/physics/PhysicalSystemOwner.hpp>
 #include <RED4ext/Scripting/Natives/Generated/physics/ProxyType.hpp>
+#include <RED4ext/Scripting/Natives/Generated/physics/QueryFilter.hpp>
 #include <RED4ext/Scripting/Natives/Generated/physics/SimulationType.hpp>
 #include <RED4ext/Scripting/Natives/Generated/physics/SystemBody.hpp>
 #include <RED4ext/Scripting/Natives/Generated/physics/SystemJoint.hpp>

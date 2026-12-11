@@ -1,5 +1,4 @@
 #include "ObjectRegistry.hpp"
-#include "Red/SerializableMap.hpp"
 
 namespace
 {
@@ -8,13 +7,13 @@ Red::ClassLocator<Red::IScriptable> s_IScriptableType;
 
 void App::ObjectRegistry::CollectSerializables(Red::DynArray<Red::WeakHandle<Red::ISerializable>>& aOut)
 {
-    Red::SerializableMap::Get()->CollectSerializables(aOut);
+    Red::SerializableMap::Get()->Collect(aOut);
 }
 
 void App::ObjectRegistry::CollectScriptables(Red::DynArray<Red::WeakHandle<Red::IScriptable>>& aOut)
 {
     Red::DynArray<Red::WeakHandle<Red::ISerializable>> serializables;
-    Red::SerializableMap::Get()->CollectSerializables(serializables);
+    Red::SerializableMap::Get()->Collect(serializables);
 
     for (const auto& weak : serializables)
     {
@@ -32,7 +31,7 @@ void App::ObjectRegistry::CreateSnapshot()
     s_snapshot.clear();
 
     Red::DynArray<Red::WeakHandle<Red::ISerializable>> serializables;
-    Red::SerializableMap::Get()->CollectSerializables(serializables);
+    Red::SerializableMap::Get()->Collect(serializables);
 
     for (const auto& weak : serializables)
     {
@@ -72,7 +71,7 @@ void App::ObjectRegistry::RestoreSnapshot()
     std::unique_lock lock2(s_snapshotLock);
 
     Red::DynArray<Red::WeakHandle<Red::ISerializable>> serializables;
-    Red::SerializableMap::Get()->CollectSerializables(serializables);
+    Red::SerializableMap::Get()->Collect(serializables);
 
     for (const auto& weak : serializables)
     {

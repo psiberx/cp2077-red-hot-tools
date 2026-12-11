@@ -3,9 +3,9 @@
 #include "Core/Facades/Log.hpp"
 #include "Red/CameraSystem.hpp"
 #include "Red/CommunitySystem.hpp"
-#include "Red/Debug.hpp"
+#include "Red/Shared/NodeRef.hpp"
 #include "Red/Math.hpp"
-#include "Red/Physics.hpp"
+#include "Red/Shared/Physics.hpp"
 #include "Red/Rendering.hpp"
 #include "Red/StreamingSystem.hpp"
 #include "Red/WorldNode.hpp"
@@ -822,12 +822,7 @@ Red::CString App::WorldInspector::ResolveNodeRefFromNodeHash(uint64_t aNodeID)
         return {};
 
     {
-        static const Red::GlobalNodeRef context{Red::NodeRef::GlobalRoot};
-
-        Red::NodeRef nodeRef{aNodeID};
-        Red::GlobalNodeRef resolvedRef{};
-        Red::CallGlobal("ResolveNodeRef", resolvedRef, nodeRef, context);
-
+        auto resolvedRef = Red::ResolveNodeRef(aNodeID);
         if (resolvedRef.hash != 0)
         {
             aNodeID = resolvedRef.hash;
@@ -835,10 +830,7 @@ Red::CString App::WorldInspector::ResolveNodeRefFromNodeHash(uint64_t aNodeID)
     }
 
     {
-        Red::CString debugStr;
-        Red::EntityID entityID{aNodeID};
-        Raw::EntityID::ToStringDEBUG(entityID, debugStr);
-
+        auto debugStr = Red::ResolveNodeString(aNodeID);
         if (debugStr.Length() != 0)
         {
             std::string_view debugStrView(debugStr.c_str(), debugStr.Length());
@@ -1099,9 +1091,9 @@ bool App::WorldInspector::SetRenderProxyVisibility(const Red::Handle<Red::worldI
         for (auto& renderProxy : renderProxies)
         {
             if (aToggle)
-                aVisible = !Raw::RenderProxy::IsVisible(renderProxy);
+                aVisible = !renderProxy->IsVisible();
 
-            Raw::RenderProxy::SetVisibility(renderProxy, aVisible);
+            renderProxy->SetVisibility(aVisible);
         }
 
         return true;
@@ -1114,9 +1106,9 @@ bool App::WorldInspector::SetRenderProxyVisibility(const Red::Handle<Red::worldI
             return false;
 
         if (aToggle)
-            aVisible = !Raw::RenderProxy::IsVisible(renderProxy);
+            aVisible = !renderProxy->IsVisible();
 
-        Raw::RenderProxy::SetVisibility(renderProxy, aVisible);
+        renderProxy->SetVisibility(aVisible);
         return true;
     }
 }
@@ -1194,7 +1186,7 @@ bool App::WorldInspector::GetRenderProxyVisibility(const Red::Handle<Red::worldI
 
         for (auto& renderProxy : renderProxies)
         {
-            if (Raw::RenderProxy::IsVisible(renderProxy))
+            if (renderProxy->IsVisible())
             {
                 return true;
             }
@@ -1209,7 +1201,7 @@ bool App::WorldInspector::GetRenderProxyVisibility(const Red::Handle<Red::worldI
         if (!renderProxy)
             return false;
 
-        return Raw::RenderProxy::IsVisible(renderProxy);
+        return renderProxy->IsVisible();
     }
 }
 
@@ -1297,8 +1289,8 @@ bool App::WorldInspector::SetRenderProxyHighlightEffect(const Red::Handle<Red::w
 
         for (auto& renderProxy : renderProxies)
         {
-            Raw::RenderProxy::SetHighlightParams(renderProxy, highlight);
-            Raw::RenderProxy::SetScanningState(renderProxy, Red::rendPostFx_ScanningState::Complete);
+            renderProxy->SetHighlightParams(highlight);
+            renderProxy->SetScanningState(Red::rendPostFx_ScanningState::Complete);
         }
 
         return true;
@@ -1315,8 +1307,8 @@ bool App::WorldInspector::SetRenderProxyHighlightEffect(const Red::Handle<Red::w
         Red::HighlightParams highlight{aEffect->seeThroughWalls, 0, aEffect->fillIndex, aEffect->outlineIndex,
                                        aEffect->opacity, true};
 
-        Raw::RenderProxy::SetHighlightParams(renderProxy, highlight);
-        Raw::RenderProxy::SetScanningState(renderProxy, Red::rendPostFx_ScanningState::Complete);
+        renderProxy->SetHighlightParams(highlight);
+        renderProxy->SetScanningState(Red::rendPostFx_ScanningState::Complete);
 
         return true;
     }
@@ -1354,8 +1346,7 @@ App::PhysicsTraceResultObject App::WorldInspector::GetPhysicsTraceObject(Red::Sc
 
     for (uint32_t i = 0; i < 2; ++i)
     {
-        Red::Handle<Red::ISerializable> object;
-        Raw::PhysicsProxy::GetHitObject(object, trace->proxyID, i);
+        auto object = Raw::PhysicsProxy::GetHitObject(trace->proxyID, i);
 
         if (object)
         {
@@ -1400,9 +1391,9 @@ App::PhysicsTraceResultObject App::WorldInspector::GetPhysicsTraceObject(Red::Sc
         result.proxyID = trace->proxyID;
         result.actorIndex = trace->actorIndex;
         result.actorOffset = 0;
-        result.actorCount = Raw::PhysicsProxy::GetNumActors(trace->proxyID);
+        result.actorCount = Red::Physics::GetNumActors(trace->proxyID);
         result.shapeIndex = trace->shapeIndex;
-        result.shapeCount = 0;
+        result.shapeCount = Red::Physics::GetNumShapes(trace->proxyID, trace->actorIndex);
         result.distance = trace->distance;
 
         if (auto collisionNodeInstance = Red::Cast<Red::worldCollisionNodeInstance>(result.nodeInstance.Lock()))
@@ -1447,8 +1438,7 @@ Red::Box App::WorldInspector::GetPhysicsProxyBoundingBox(uint32_t aProxyID, int3
     int32_t actorIndex = allActors ? 0 : aActorIndex;
     while (true)
     {
-        Red::Transform actorTransform;
-        Raw::PhysicsProxy::GetActorWorldTransform(actorTransform, aProxyID, actorIndex);
+        auto actorTransform = Red::Physics::GetTransform(aProxyID, actorIndex);
 
         if (actorTransform.position.X == 0 && actorTransform.position.Y == 0 && actorTransform.position.Z == 0)
             break;
@@ -1456,7 +1446,7 @@ Red::Box App::WorldInspector::GetPhysicsProxyBoundingBox(uint32_t aProxyID, int3
         int32_t shapeIndex = allShapes ? 0 : aShapeIndex;
         while (true)
         {
-            Red::PhysicsGeometryProxy shapeGeometry;
+            Red::PhysicsGeometryWrapper shapeGeometry;
             Raw::PhysicsProxy::GetShapeGeometry(shapeGeometry, aProxyID, actorIndex, shapeIndex);
 
             if (shapeGeometry.type == Red::PhysicsGeometryType::Invalid)
@@ -1469,7 +1459,7 @@ Red::Box App::WorldInspector::GetPhysicsProxyBoundingBox(uint32_t aProxyID, int3
             Raw::PhysicsProxy::GetShapeLocalTransform(shapeTransform, aProxyID, actorIndex, shapeIndex);
 
             Red::Box shapeBox;
-            Raw::PhysicsGeometry::GetBoundingBox(shapeGeometry, shapeBox, shapeTransform);
+            Raw::PhysicsGeometry::GetBoundingBox(shapeBox, shapeGeometry, shapeTransform);
 
             Raw::PhysicsGeometry::Destruct(shapeGeometry);
 
@@ -1503,9 +1493,7 @@ Red::Box App::WorldInspector::GetPhysicsProxyBoundingBox(uint32_t aProxyID, int3
 App::PhysicsTraceResulGeometry App::WorldInspector::GetPhysicsProxyGeometry(uint32_t aProxyID, int32_t aActorIndex, int32_t aShapeIndex)
 {
     bool allActors = aActorIndex == -1;
-
-    Red::Transform finalTransform;
-    Raw::PhysicsProxy::GetActorWorldTransform(finalTransform, aProxyID, allActors ? 0 : aActorIndex);
+    auto finalTransform = Red::Physics::GetTransform(aProxyID, allActors ? 0 : aActorIndex);
 
     return {finalTransform.position, finalTransform.orientation, GetPhysicsProxyBoundingBox(aProxyID, aActorIndex, aShapeIndex)};
 }
@@ -1749,20 +1737,11 @@ Red::DynArray<Red::physicsTraceResult> App::WorldInspector::SyncRaycastMultiple(
     auto physicsSystem = Red::GetRuntimeSystem<Red::worldRuntimeSystemPhysics>();
     auto sceneProxyID = Raw::RuntimeSystemPhysics::SceneProxyID::Ref(physicsSystem);
 
-    Red::PhysicsTraceResultArray response{};
-    Red::PhysicsRaycastRequest request{};
+    Red::PhysicsRaycastParams request{};
     request.position = aPosition.AsVector3();
     request.direction = aDirection.AsVector3();
     request.distance = aDistance;
     request.filter = aFilter;
 
-    Raw::PhysicsScene::SyncRaycastMultiple(sceneProxyID, request, response);
-
-    Red::DynArray<Red::physicsTraceResult> results;
-    for (int32_t i = 0; i < response.Size(); ++i)
-    {
-        results.PushBack(response[i]);
-    }
-
-    return results;
+    return Red::Physics::SyncRaycastMultiple(sceneProxyID, request);
 }

@@ -12,40 +12,40 @@ enum class EngineConfigVarType : uint8_t
 };
 
 template<typename T>
-struct EngineConfigVarTypeMapping : public std::false_type {};
+struct EngineConfigVarTypeMapping : std::false_type {};
 
 template<>
-struct EngineConfigVarTypeMapping<bool> : public std::true_type
+struct EngineConfigVarTypeMapping<bool> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::Bool;
 };
 
 template<>
-struct EngineConfigVarTypeMapping<int32_t> : public std::true_type
+struct EngineConfigVarTypeMapping<int32_t> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::Int32;
 };
 
 template<>
-struct EngineConfigVarTypeMapping<uint32_t> : public std::true_type
+struct EngineConfigVarTypeMapping<uint32_t> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::Int32;
 };
 
 template<>
-struct EngineConfigVarTypeMapping<float> : public std::true_type
+struct EngineConfigVarTypeMapping<float> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::Float;
 };
 
 template<>
-struct EngineConfigVarTypeMapping<CString> : public std::true_type
+struct EngineConfigVarTypeMapping<CString> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::String;
 };
 
 template<>
-struct EngineConfigVarTypeMapping<Color> : public std::true_type
+struct EngineConfigVarTypeMapping<Color> : std::true_type
 {
     static constexpr auto type = EngineConfigVarType::Color;
 };
@@ -138,7 +138,7 @@ namespace Raw::EngineConfigStore
 {
 constexpr auto GetVar = Core::RawFunc<
     /* addr = */ Red::AddressLib::EngineConfigStore_GetVar,
-    /* type = */ Red::EngineConfigVar* (*)(Red::EngineConfigStore* aStore, const Red::StringView& aGroupPath,
+    /* type = */ Red::EngineConfigVar* (*)(Red::EngineConfigStore* aStore, uint32_t aGroupHash,
                                            const Red::StringView& aVarName)>();
 }
 
@@ -147,4 +147,22 @@ namespace Raw::EngineConfig
 constexpr auto GetInstance = Core::RawFunc<
     /* addr = */ Red::AddressLib::EngineConfig_GetInstance,
     /* type = */ Red::EngineConfig* (*)()>();
+}
+
+namespace Red
+{
+inline EngineConfigVar* EngineConfigStore::GetVar(const StringView& aGroupPath, const StringView& aOption)
+{
+    return Raw::EngineConfigStore::GetVar(this, FNV1a32(aGroupPath.Data()), aOption);
+}
+
+inline EngineConfigVar* EngineConfig::GetVar(const StringView& aGroupPath, const StringView& aVarName)
+{
+    return Raw::EngineConfigStore::GetVar(store, FNV1a32(aGroupPath.Data()), aVarName);
+}
+
+inline EngineConfig* EngineConfig::Get()
+{
+    return Raw::EngineConfig::GetInstance();
+}
 }

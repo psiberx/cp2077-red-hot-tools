@@ -1,9 +1,9 @@
 #include "ArchiveLoader.hpp"
-#include "Red/AsyncFileAPI.hpp"
-#include "Red/GameEngine.hpp"
-#include "Red/JobHandle.hpp"
 #include "Red/ResourceBank.hpp"
-#include "Red/ResourceDepot.hpp"
+#include "Red/Shared/FileSystem.hpp"
+#include "Red/Shared/GameEngine.hpp"
+#include "Red/Shared/JobQueue.hpp"
+#include "Red/Shared/ResourceDepot.hpp"
 
 bool App::ArchiveLoader::SwapArchives(const std::filesystem::path& aArchiveHotDir)
 {
@@ -198,11 +198,11 @@ void App::ArchiveLoader::UnloadModArchives(const Red::DynArray<Red::ArchiveGroup
 
     if (!archivesToUnload.IsEmpty())
     {
-        auto fileHandleCache = Red::AsyncFileHandleCache::Get();
+        auto fileHandleCache = Red::AsyncIO::GetCache();
 
         for (auto& archive : archivesToUnload)
         {
-            fileHandleCache->CloseSystemHandle(archive.asyncHandle);
+            fileHandleCache->CloseHandle(archive.asyncHandle);
         }
     }
 }
@@ -211,7 +211,7 @@ void App::ArchiveLoader::LoadModArchives(const Red::DynArray<Red::ArchiveGroup*>
                                          const Red::DynArray<Red::CString>& aArchivePaths,
                                          Red::DynArray<Red::ResourcePath>& aLoadedResources)
 {
-    auto fileHandleCache = Red::AsyncFileHandleCache::Get();
+    auto fileHandleCache = Red::AsyncIO::GetCache();
 
     for (const auto& archivePath : aArchivePaths)
     {
@@ -223,7 +223,7 @@ void App::ArchiveLoader::LoadModArchives(const Red::DynArray<Red::ArchiveGroup*>
 
                 if (position != group->archives.End() && position->path == archivePath)
                 {
-                    fileHandleCache->ReopenSystemHandle(position->asyncHandle);
+                    fileHandleCache->ReopenHandle(position->asyncHandle);
                 }
 
                 break;
@@ -332,7 +332,7 @@ bool App::ArchiveLoader::InvalidateResources(const Red::DynArray<Red::ResourcePa
 
     if (!oldTokens.empty())
     {
-        HookOnceAfter<Raw::CBaseEngine::MainLoopTick>([oldTokens, locker = std::move(aDepotLocker)]() {
+        HookOnceAfter<Raw::CBaseEngine::ProcessMainLoopFrame>([oldTokens, locker = std::move(aDepotLocker)]() {
             auto loader = Red::ResourceLoader::Get();
 
             Red::JobHandle allJobs;
@@ -356,7 +356,7 @@ bool App::ArchiveLoader::InvalidateResources(const Red::DynArray<Red::ResourcePa
                 allJobs.Join(newToken->job);
             }
 
-            Raw::JobHandle::Wait(allJobs);
+            Red::WaitForJob(allJobs);
 
             ReloadExtensions();
         });

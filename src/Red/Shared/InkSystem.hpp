@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Red/Input.hpp"
+#include "Red/Shared/RawInput.hpp"
 
 namespace Red
 {
@@ -15,8 +15,8 @@ struct InkSystem
 {
     static InkSystem* Get();
 
-    [[nodiscard]] InkLayerManager* GetLayerManager() const;
-    [[nodiscard]] const DynArray<Handle<inkLayer>>& GetLayers() const;
+    InkLayerManager* GetLayerManager();
+    DynArray<Handle<inkLayer>>& GetLayers();
     [[nodiscard]] Handle<inkLayer> GetLayer(CName aLayerName) const;
 
     template<class T>
@@ -31,8 +31,8 @@ struct InkSystem
         return *reinterpret_cast<Handle<T>*>(&layer);
     }
 
-    [[nodiscard]] const WeakHandle<inkISystemRequestsHandler>& GetSystemRequestsHandler() const;
-    [[nodiscard]] inkISystemRequestsHandler* GetSystemRequestsHandlerPtr() const;
+    WeakHandle<inkISystemRequestsHandler>& GetSystemRequestsHandler();
+    inkISystemRequestsHandler* GetSystemRequestsHandlerPtr();
 
     uint8_t unk00[0x2C0];                                  // 000
     Vector2 pointerScreenPosition;                         // 2C0
@@ -49,19 +49,68 @@ struct InkSystem
     WeakHandle<inkLayer> activeLayer;                      // 3A0
     bool isPreGame;                                        // 3B0
 };
-RED4EXT_ASSERT_OFFSET(InkSystem, pointerScreenPosition, 0x2C0);
 RED4EXT_ASSERT_OFFSET(InkSystem, inputWidget, 0x2E8);
 RED4EXT_ASSERT_OFFSET(InkSystem, keyboardState, 0x2F8);
-RED4EXT_ASSERT_OFFSET(InkSystem, hoverWidgets, 0x328);
 RED4EXT_ASSERT_OFFSET(InkSystem, requestsHandler, 0x370);
 RED4EXT_ASSERT_OFFSET(InkSystem, layerManagers, 0x380);
-RED4EXT_ASSERT_OFFSET(InkSystem, activeManager, 0x390);
-RED4EXT_ASSERT_OFFSET(InkSystem, activeLayer, 0x3A0);
 }
 
 namespace Raw::inkSystem
 {
+using EnhancedScriptSupport = Core::RawPtr<Red::AddressLib::InkSystem_EnhancedScriptSupportFlag, bool>;
+using ControllerInjection = Core::RawPtr<Red::AddressLib::InkSystem_ControllerInjectionFlag, bool>;
+
 constexpr auto Instance = Core::RawPtr<
     /* addr = */ Red::AddressLib::InkSystem_Instance,
     /* type = */ Red::InkSystem*>();
+
+constexpr auto ProcessInputEvents = Core::RawFunc<
+    /* addr = */ Red::AddressLib::InkSystem_ProcessInputEvents,
+    /* type = */ void (*)(Red::InkSystem*, uint64_t a2, Red::RawInputBuffer&)>();
+
+constexpr auto ProcessCharacterEvent = Core::RawFunc<
+    /* addr = */ Red::AddressLib::InkSystem_ProcessCharacterEvent,
+    /* type = */ bool (*)(Red::InkSystem*, Red::EInputKey, Red::EInputAction)>();
+}
+
+namespace Red
+{
+inline InkSystem* InkSystem::Get()
+{
+    return Raw::inkSystem::Instance;
+}
+
+inline InkLayerManager* InkSystem::GetLayerManager()
+{
+    return layerManagers[0].instance;
+}
+
+inline DynArray<Handle<inkLayer>>& InkSystem::GetLayers()
+{
+    return layerManagers[0]->layers;
+}
+
+inline Handle<inkLayer> InkSystem::GetLayer(CName aLayerName) const
+{
+    auto it = std::find_if(layerManagers[0]->layers.Begin(), layerManagers[0]->layers.End(),
+            [aLayerName](const Handle<inkLayer>& aLayer) -> bool
+            {
+               return aLayer->GetNativeType()->GetName() == aLayerName;
+            });
+
+    if (it == layerManagers[0]->layers.End())
+        return {};
+
+    return *it;
+}
+
+inline WeakHandle<inkISystemRequestsHandler>& InkSystem::GetSystemRequestsHandler()
+{
+    return requestsHandler;
+}
+
+inline inkISystemRequestsHandler* InkSystem::GetSystemRequestsHandlerPtr()
+{
+    return requestsHandler.instance;
+}
 }

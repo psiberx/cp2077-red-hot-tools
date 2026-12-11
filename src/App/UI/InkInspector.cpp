@@ -1,7 +1,6 @@
 #include "InkInspector.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Core/Facades/Log.hpp"
-#include "Red/InkSystem.hpp"
+#include "Red/Shared/InkSystem.hpp"
 
 App::InkInspector::InkInspector()
 {

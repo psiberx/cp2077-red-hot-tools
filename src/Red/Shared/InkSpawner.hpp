@@ -14,7 +14,6 @@ struct InkSpawningRequest
     Handle<ink::WidgetLibraryResource> library;      // 80
     Handle<ink::WidgetLibraryItemInstance> instance; // 90
     ResourcePath externalLibrary;                    // A0
-    Handle<ISerializable> unkA8;                     // A8 - inkLoadingLayer
 };
 RED4EXT_ASSERT_OFFSET(InkSpawningRequest, itemName, 0x48);
 RED4EXT_ASSERT_OFFSET(InkSpawningRequest, rootWidget, 0x60);
@@ -38,10 +37,8 @@ RED4EXT_ASSERT_OFFSET(InkSpawningInfo, context, 0x38);
 
 namespace Raw::InkSpawner
 {
-//using ControllerInjectionEnabled = Core::RawPtr<Red::AddressLib::InkSpawner_ControllerInjectionEnabled, bool>;
-
 constexpr auto FinishAsyncSpawn = Core::RawFunc<
     /* addr = */ Red::AddressLib::InkSpawner_FinishAsyncSpawn,
     /* type = */ bool (*)(Red::InkSpawningContext& aContext,
-                          Red::Handle<Red::ink::WidgetLibraryItemInstance>& aInstance)>();
+                          Red::Handle<Red::inkWidgetLibraryItemInstance>& aInstance)>();
 }
