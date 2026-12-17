@@ -191,6 +191,9 @@
 #include <nameof.hpp>
 #include <semver.hpp>
 
+#include <float16_t.hpp>
+using numeric::float16_t;
+
 #include "Core/Raw.hpp"
 #include "Core/Stl.hpp"
 
