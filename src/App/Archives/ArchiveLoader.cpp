@@ -346,8 +346,7 @@ bool App::ArchiveLoader::InvalidateResources(const Red::DynArray<Red::ResourcePa
                     std::unique_lock lock(loader->tokenLock);
 
                     oldToken->resource = newToken->resource;
-                    oldToken->unk38 = newToken->unk38;
-                    oldToken->unk40 = newToken->unk40;
+                    oldToken->ioContext = newToken->ioContext;
 
                     loader->tokens.Remove(oldToken->path);
                     loader->tokens.Emplace(oldToken->path, oldToken);
