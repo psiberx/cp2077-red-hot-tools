@@ -9,6 +9,7 @@ local PersistentState = require('libs/PersistentState')
 local Enumeration = require('libs/Enumeration')
 local ImGuiEx = require('libs/ImGuiEx')
 local MathEx = require('libs/MathEx')
+local NPCInspector = require(modulePath .. '/npc-inspector')(modulePath)
 
 -- Utils --
 
@@ -48,7 +49,7 @@ end
 
 -- User State --
 
-local MainTab = Enumeration('None', 'Inspect', 'Scan', 'Watch', 'Lookup', 'Streaming', 'Settings', 'Hotkeys')
+local MainTab = Enumeration('None', 'Inspect', 'Scan', 'Watch', 'Lookup', 'Streaming', 'Settings', 'Hotkeys', 'NPCInspector')
 local TargetingMode = Enumeration('GamePhysics', 'StaticBounds')
 local CollisionGranularity = Enumeration('Actor', 'Shape')
 local OutlineMode = Enumeration('ForSupportedTargets', 'Never')
@@ -1779,7 +1780,17 @@ local viewState = {
     inspectorFilter = '',
     inspectorFilterActive = nil,
     watcherFilter = '',
+    tabRenderErrors = {},
 }
+
+local function logTabRenderError(tab, stage, err)
+    local key = tostring(tab) .. ':' .. stage
+    local message = tostring(err)
+    if viewState.tabRenderErrors[key] ~= message then
+        viewState.tabRenderErrors[key] = message
+        print(('[RedHotTools][World Inspector UI] tab=%s stage=%s error=%s'):format(tostring(tab), stage, message))
+    end
+end
 
 local viewStyle = {
     labelTextColor = 0xFFA5A19B,
@@ -3882,38 +3893,56 @@ function view.drawMainWindow()
 
         app.drawSharedMenu(moduleID)
 
-        ImGui.BeginTabBar('##RHT:WorldTools:TabBar')
+        local barOK, barOpen = pcall(ImGui.BeginTabBar, '##RHT:WorldTools:TabBar')
+        if not barOK then
+            logTabRenderError('World Inspector', 'BeginTabBar', barOpen)
+        elseif barOpen then
+            local selectedTab
+            local featureTabs = {
+                { id = MainTab.Inspect, draw = view.drawInspectorContent },
+                { id = MainTab.Scan, draw = view.drawScannerContent },
+                { id = MainTab.Watch, draw = view.drawWatcherContent },
+                { id = MainTab.Lookup, draw = view.drawLookupContent },
+                { id = MainTab.Streaming, draw = view.drawStreamingContent },
+                { id = MainTab.Settings, draw = view.drawSettingsContent },
+                { id = MainTab.Hotkeys, draw = view.drawHotkeysContent },
+                { id = MainTab.NPCInspector, label = 'NPC Inspector', draw = function()
+                    NPCInspector.draw(viewStyle.viewScale)
+                end },
+            }
 
-        local selectedTab
-        local featureTabs = {
-            { id = MainTab.Inspect, draw = view.drawInspectorContent },
-            { id = MainTab.Scan, draw = view.drawScannerContent },
-            { id = MainTab.Watch, draw = view.drawWatcherContent },
-            { id = MainTab.Lookup, draw = view.drawLookupContent },
-            { id = MainTab.Streaming, draw = view.drawStreamingContent },
-            { id = MainTab.Settings, draw = view.drawSettingsContent },
-            { id = MainTab.Hotkeys, draw = view.drawHotkeysContent },
-        }
+            for _, featureTab in ipairs(featureTabs) do
+                local label = ' ' .. (featureTab.label or featureTab.id) .. ' '
+                local flags = ImGuiTabItemFlags.None
+                if viewState.isFirstOpen and userState.selectedTab == featureTab.id then
+                    flags = ImGuiTabItemFlags.SetSelected
+                end
 
-        for _, featureTab in ipairs(featureTabs) do
-            local tabLabel = ' ' .. featureTab.id .. ' '
-            local tabFlags = ImGuiTabItemFlags.None
-            if viewState.isFirstOpen and userState.selectedTab == featureTab.id then
-                tabFlags = ImGuiTabItemFlags.SetSelected
+                local beginOK, open = pcall(ImGui.BeginTabItem, label, flags)
+                if not beginOK then
+                    logTabRenderError(featureTab.id, 'BeginTabItem', open)
+                elseif open then
+                    selectedTab = featureTab.id
+                    local drawOK, drawError = pcall(function()
+                        ImGui.Spacing()
+                        featureTab.draw()
+                    end)
+                    if not drawOK then
+                        logTabRenderError(featureTab.id, 'draw', drawError)
+                        pcall(ImGui.TextWrapped, 'This tab encountered a render error. See the CET log.')
+                    else
+                        viewState.tabRenderErrors[tostring(featureTab.id) .. ':draw'] = nil
+                    end
+                    local endOK, endError = pcall(ImGui.EndTabItem)
+                    if not endOK then logTabRenderError(featureTab.id, 'EndTabItem', endError) end
+                end
             end
 
-            if ImGui.BeginTabItem(tabLabel, tabFlags) then
-                selectedTab = featureTab.id
-                ImGui.Spacing()
-                featureTab.draw()
-                ImGui.EndTabItem()
-            end
+            local endOK, endError = pcall(ImGui.EndTabBar)
+            if not endOK then logTabRenderError('World Inspector', 'EndTabBar', endError) end
+            if selectedTab then userState.selectedTab = selectedTab end
+            viewState.isFirstOpen = false
         end
-
-        ImGui.EndTabBar()
-
-        userState.selectedTab = selectedTab
-        viewState.isFirstOpen = false
     end
 
     ImGui.End()
@@ -4048,6 +4077,7 @@ function module.onInit()
     targeting.initialize()
     watcher.initialize()
     view.initializeData()
+    NPCInspector.initialize()
 
     Cron.Every(1 / 60, function()
         if userState.isModuleActive then
