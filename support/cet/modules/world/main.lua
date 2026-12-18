@@ -9,7 +9,7 @@ local PersistentState = require('libs/PersistentState')
 local Enumeration = require('libs/Enumeration')
 local ImGuiEx = require('libs/ImGuiEx')
 local MathEx = require('libs/MathEx')
-local NPCInspector = require(modulePath .. '/npc-inspector')
+local NPCInspector = require(modulePath .. '/npc-inspector')(modulePath)
 
 -- Utils --
 

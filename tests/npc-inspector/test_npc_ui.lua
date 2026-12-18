@@ -33,9 +33,12 @@ ImGui = {
     TreeNodeEx = function() return false end,
 }
 
-local inspector = (function(...)
+-- Reproduce CET's require: the module chunk receives no varargs.
+local inspectorFactory = (function()
 -- NPC_MODULE_BEGIN
-end)('modules/world/npc-inspector')
+end)()
+assert(type(inspectorFactory) == 'function')
+local inspector = inspectorFactory('modules/world')
 assert(inspector.exportDir == 'modules/world/../../Exports')
 inspector.initialize()
 assert(type(sessionEnd) == 'function')

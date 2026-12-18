@@ -1,4 +1,7 @@
-local modulePath = (...):match('^(.*)/[^/]+$')
+-- CET's require does not pass the module name as a vararg. The caller supplies
+-- its path explicitly so export paths do not depend on require internals.
+return function(modulePath)
+    assert(type(modulePath) == 'string' and modulePath ~= '', 'NPC Inspector module path is required')
 
 local GameSession = require('libs/GameSession')
 local Tools = require('libs/NPCInspectorTools')
@@ -256,3 +259,4 @@ function inspector.draw(scale)
 end
 
 return inspector
+end
