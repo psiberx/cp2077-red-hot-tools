@@ -14,6 +14,7 @@
 /support/vscode/node_modules
 /support/vscode/*.log
 /support/vscode/*.vsix
+/tests/**/node_modules/
 ~$*
 *.local.md
 *.log
