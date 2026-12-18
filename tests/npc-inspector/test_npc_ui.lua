@@ -35,7 +35,8 @@ ImGui = {
 
 local inspector = (function(...)
 -- NPC_MODULE_BEGIN
-end)('modules/world')
+end)('modules/world/npc-inspector')
+assert(inspector.exportDir == 'modules/world/../../Exports')
 inspector.initialize()
 assert(type(sessionEnd) == 'function')
 inspector.inspectTargeted()

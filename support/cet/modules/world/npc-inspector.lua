@@ -1,4 +1,4 @@
-local modulePath = ...
+local modulePath = (...):match('^(.*)/[^/]+$')
 
 local GameSession = require('libs/GameSession')
 local Tools = require('libs/NPCInspectorTools')
