@@ -3,8 +3,8 @@
 #include "Core/Foundation/Feature.hpp"
 #include "Core/Hooking/HookingAgent.hpp"
 #include "Core/Logging/LoggingAgent.hpp"
+#include "Red/InkDraw.hpp"
 #include "Red/Shared/InkSpawner.hpp"
-#include "Red/InkWidget.hpp"
 
 namespace App
 {
@@ -107,11 +107,12 @@ protected:
     static void OnWindowConstruct(Red::inkWindow* aWindow);
     static void OnWindowDestruct(Red::inkWindow* aWindow);
     static void OnWindowToggleInput(Red::inkWindow* aWindow, bool aEnabled);
-    static void OnPointerHandlerReset(Red::inkPointerHandler* aHandler, int32_t* aArea);
-    static void OnPointerHandlerOverride(Red::inkPointerHandler* aHandler,
-                                         const Red::SharedPtr<Red::inkPointerHandler>& aOverride,
-                                         int32_t aIndex);
-    static void OnWidgetDraw(Red::inkWidget* aWidget, Red::inkWidgetContext& aContext);
+    static void OnHitTesterClear(Red::inkHittestGrid* aHitTester, const Red::Point& aArea);
+    static void OnHitTesterAssign(Red::inkHittestGridPtr& aLhs, Red::inkHittestGridPtr& aRhs);
+    static void OnWidgetDraw(Red::inkWidget* aWidget, Red::inkDrawArguments& aDrawArgs);
+    static void OnCacheWidgetDraw(Red::inkWidget* aWidget, Red::Handle<Red::DynamicTexture>& aOut,
+                                  Red::inkDrawArguments& aDrawArgs);
+    static void OnViewportWidgetDraw(Red::inkWidget* aWidget, Red::inkDrawArguments& aDrawArgs);
 
     bool CollectHoveredWidgets(Red::DynArray<InkWidgetExtendedData>& aOut,
                                const Red::Vector2& aPointerPosition,
@@ -123,12 +124,12 @@ protected:
                                            Red::inkWidgetLibraryItemInstance* aItemInstance);
     static Red::Handle<App::InkLibraryItemUserData> GetLibraryItemInstanceData(const Red::Handle<Red::inkWidget>& aWidget);
 
-    static const Red::SharedPtr<Red::inkPointerHandler>& GetOverriddenPointerHandler(Red::inkWindow* aWindow);
-    static const Red::SharedPtr<Red::inkPointerHandler>& GetOverriddenPointerHandler(Red::inkPointerHandler* aHandler);
+    static Red::inkHittestGridPtr GetShadowHitTester(Red::inkWindow* aWindow);
+    static Red::inkHittestGridPtr GetShadowHitTester(Red::inkHittestGrid* aHitTester);
 
-    static inline Core::Map<Red::inkWindow*, Red::SharedPtr<Red::inkPointerHandler>> s_pointerHandlersByWindow;
-    static inline Core::Map<Red::inkPointerHandler*, Red::SharedPtr<Red::inkPointerHandler>> s_pointerHandlersByHandler;
-    static inline std::shared_mutex s_pointerHandlerLock;
+    static inline Core::Map<Red::inkWindow*, Red::inkHittestGridPtr> s_shadowHitTesterByWindow;
+    static inline Core::Map<Red::inkHittestGrid*, Red::inkHittestGridPtr> s_shadowHitTesterByOrigin;
+    static inline std::shared_mutex s_shadowHitTesterLock;
 };
 }
 

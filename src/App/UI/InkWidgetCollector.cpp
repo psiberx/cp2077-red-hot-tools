@@ -1,6 +1,6 @@
 #include "InkWidgetCollector.hpp"
-#include "Red/InkLayer.hpp"
 #include "Red/InkWindow.hpp"
+#include "Red/Shared/InkCore.hpp"
 #include "Red/Shared/InkLibrary.hpp"
 #include "Red/Shared/InkSystem.hpp"
 
@@ -14,9 +14,11 @@ void App::InkWidgetCollector::OnBootstrap()
     HookAfter<Raw::inkWindow::Construct>(&OnWindowConstruct);
     HookBefore<Raw::inkWindow::Destruct>(&OnWindowDestruct);
     Hook<Raw::inkWindow::TogglePointerInput>(&OnWindowToggleInput);
-    HookAfter<Raw::inkPointerHandler::Reset>(&OnPointerHandlerReset);
-    HookAfter<Raw::inkPointerHandler::Override>(&OnPointerHandlerOverride);
+    HookAfter<Raw::inkHittestGrid::ClearGrid>(&OnHitTesterClear);
+    HookBefore<Raw::inkHittestGrid::Assign>(&OnHitTesterAssign);
     HookBefore<Raw::inkWidget::Draw>(&OnWidgetDraw);
+    HookAfter<Raw::inkCacheWidget::DrawTexture>(&OnCacheWidgetDraw);
+    HookAfter<Raw::inkViewportWidget::Draw>(&OnViewportWidgetDraw);
 }
 
 void App::InkWidgetCollector::OnSpawnRoot(Red::inkWidgetLibraryResource* aLibrary,
@@ -127,18 +129,20 @@ Red::Handle<App::InkLibraryItemUserData> App::InkWidgetCollector::GetLibraryItem
 
 void App::InkWidgetCollector::OnWindowConstruct(Red::inkWindow* aWindow)
 {
-    auto overriddenHandler = Red::inkPointerHandler::Create();
+    auto windowHitTester = Raw::inkWindow::HitTester::Ref(aWindow);
+    auto shadowHitTester = Red::inkHittestGrid::Create();
+    shadowHitTester->ClearGrid(windowHitTester->size);
 
-    std::unique_lock _{s_pointerHandlerLock};
-    s_pointerHandlersByWindow.insert_or_assign(aWindow, overriddenHandler);
-    s_pointerHandlersByHandler.insert_or_assign(Raw::inkWindow::PointerHandler::Ref(aWindow), overriddenHandler);
+    std::unique_lock _{s_shadowHitTesterLock};
+    s_shadowHitTesterByWindow.insert_or_assign(aWindow, shadowHitTester);
+    s_shadowHitTesterByOrigin.insert_or_assign(windowHitTester, shadowHitTester);
 }
 
 void App::InkWidgetCollector::OnWindowDestruct(Red::inkWindow* aWindow)
 {
-    std::unique_lock _{s_pointerHandlerLock};
-    s_pointerHandlersByWindow.erase(aWindow);
-    s_pointerHandlersByHandler.erase(Raw::inkWindow::PointerHandler::Ref(aWindow));
+    std::unique_lock _{s_shadowHitTesterLock};
+    s_shadowHitTesterByWindow.erase(aWindow);
+    s_shadowHitTesterByOrigin.erase(Raw::inkWindow::HitTester::Ref(aWindow));
 }
 
 void App::InkWidgetCollector::OnWindowToggleInput(Red::inkWindow* aWindow, bool aEnabled)
@@ -146,32 +150,61 @@ void App::InkWidgetCollector::OnWindowToggleInput(Red::inkWindow* aWindow, bool 
     // Raw::inkWindow::TogglePointerInput(aWindow, true);
 }
 
-void App::InkWidgetCollector::OnPointerHandlerReset(Red::inkPointerHandler* aHandler, int32_t* aArea)
+void App::InkWidgetCollector::OnHitTesterClear(Red::inkHittestGrid* aHitTester, const Red::Point& aArea)
 {
-    if (const auto& overriddenHandler = GetOverriddenPointerHandler(aHandler))
+    if (const auto shadowHitTester = GetShadowHitTester(aHitTester))
     {
-        overriddenHandler->Reset(aArea);
+        shadowHitTester->ClearGrid(aArea);
     }
 }
 
-void App::InkWidgetCollector::OnPointerHandlerOverride(Red::inkPointerHandler* aHandler,
-                                                       const Red::SharedPtr<Red::inkPointerHandler>& aOverride,
-                                                       int32_t aIndex)
+void App::InkWidgetCollector::OnHitTesterAssign(Red::inkHittestGridPtr& aLhs, Red::inkHittestGridPtr& aRhs)
 {
-    if (const auto& overriddenHandler = GetOverriddenPointerHandler(aHandler))
+    if (const auto shadowHitTester = GetShadowHitTester(aLhs))
     {
-        overriddenHandler->Override(aOverride, aIndex);
+        std::unique_lock _{s_shadowHitTesterLock};
+        s_shadowHitTesterByOrigin.insert_or_assign(aRhs, shadowHitTester);
+        s_shadowHitTesterByOrigin.erase(aLhs);
     }
 }
 
-void App::InkWidgetCollector::OnWidgetDraw(Red::inkWidget* aWidget, Red::inkWidgetContext& aContext)
+void App::InkWidgetCollector::OnWidgetDraw(Red::inkWidget* aWidget, Red::inkDrawArguments& aDrawArgs)
 {
-    if (Raw::inkWidget::IsVisible(aWidget))
+    if (Red::IsEffectivelyVisibleWidget(aWidget))
     {
-        if (const auto& overriddenHandler = GetOverriddenPointerHandler(aContext.pointerHandler))
+        if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
         {
-            Red::inkWidgetContext overriddenContext{aContext, overriddenHandler};
-            overriddenContext.AddInteractiveWidget(Red::AsWeakHandle(aWidget));
+            Red::inkDrawArguments shadowDrawArgs{aDrawArgs, shadowHitTster};
+            Red::RecordHittestGeometry(shadowDrawArgs, Red::AsWeakHandle(aWidget), true, false);
+        }
+    }
+}
+
+void App::InkWidgetCollector::OnCacheWidgetDraw(Red::inkWidget* aWidget, Red::Handle<Red::DynamicTexture>& aOut,
+                                                Red::inkDrawArguments& aDrawArgs)
+{
+    if (aDrawArgs.hitTester)
+    {
+        if (const auto& customHitTester = Raw::inkCacheWidget::HitTester::Ref(aWidget))
+        {
+            if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
+            {
+                shadowHitTster->InsertCustomHitTester(customHitTester, aDrawArgs.hitTesterIndex);
+            }
+        }
+    }
+}
+
+void App::InkWidgetCollector::OnViewportWidgetDraw(Red::inkWidget* aWidget, Red::inkDrawArguments& aDrawArgs)
+{
+    if (aDrawArgs.hitTester)
+    {
+        if (const auto& customHitTester = Raw::inkViewportWidget::HitTester::Ref(aWidget))
+        {
+            if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
+            {
+                shadowHitTster->InsertCustomHitTester(customHitTester, aDrawArgs.hitTesterIndex);
+            }
         }
     }
 }
@@ -286,10 +319,10 @@ App::InkWidgetCollectionData App::InkWidgetCollector::CollectHoveredWidgets()
     }
     else if (const auto& worldLayer = Red::Cast<Red::inkWorldLayer>(activeLayer))
     {
-        auto pointerHandler = Raw::inkLayer::GetPointerHandler(activeLayer);
-        if (pointerHandler)
+        auto hitTester = Raw::inkLayer::GetHitTester(activeLayer);
+        if (hitTester)
         {
-            if (auto window = pointerHandler->GetActiveWindow().Lock())
+            if (auto window = hitTester->GetActiveWindow().Lock())
             {
                 CollectHoveredWidgets(collectionData.widgets, inkSystem->pointerWindowPosition, window);
 
@@ -352,12 +385,16 @@ bool App::InkWidgetCollector::CollectHoveredWidgets(Red::DynArray<InkWidgetExten
                                                     const Red::entEntity* aEntity)
 {
     if (!aWindow)
+    {
         return false;
+    }
 
-    const auto& pointerHandler = GetOverriddenPointerHandler(aWindow);
+    const auto shadowHitTster = GetShadowHitTester(aWindow);
 
-    if (!pointerHandler)
+    if (!shadowHitTster)
+    {
         return false;
+    }
 
     Red::Vector2 pointerScreenPosition{aPointerPosition};
     Red::Vector2 pointerWindowPosition{0.0, 0.0};
@@ -379,7 +416,7 @@ bool App::InkWidgetCollector::CollectHoveredWidgets(Red::DynArray<InkWidgetExten
     }
 
     Red::DynArray<Red::Handle<Red::inkWidget>> widgets;
-    pointerHandler->CollectWidgets(widgets, pointerScreenPosition, pointerWindowPosition, pointerSize);
+    shadowHitTster->GetBubblePath(widgets, pointerScreenPosition, pointerWindowPosition, pointerSize);
 
     auto success = false;
 
@@ -481,7 +518,7 @@ void App::InkWidgetCollector::TogglePointerInput(bool aEnabled)
         topLayer->inputContext = "UINotifications";
     }
 
-    Raw::inkWindow::SetPointerVisibility(topLayer->window, aEnabled);
+    Red::SetCursorVisibility(topLayer->window, aEnabled);
 
     topLayer->isInteractive = aEnabled;
     topLayer->active = aEnabled;
@@ -508,29 +545,29 @@ void App::InkWidgetCollector::EnsurePointerInput()
 
     if (Red::IsInstanceOf<Red::inkWorldLayer>(activeLayer))
     {
-        auto pointerHandler = Raw::inkLayer::GetPointerHandler(activeLayer);
-        if (pointerHandler && pointerHandler->GetActiveWindow())
+        auto hitTester = Raw::inkLayer::GetHitTester(activeLayer);
+        if (hitTester && hitTester->GetActiveWindow())
             return;
     }
     else
     {
-        if (activeLayer->isInteractive && Raw::inkWindow::IsPointerVisible(activeLayer->window))
+        if (activeLayer->isInteractive && Red::IsCursorVisible(activeLayer->window))
             return;
     }
 
     TogglePointerInput(true);
 }
 
-const Red::SharedPtr<Red::inkPointerHandler>& App::InkWidgetCollector::GetOverriddenPointerHandler(
+Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(
     Red::inkWindow* aWindow)
 {
-    std::shared_lock _{s_pointerHandlerLock};
-    return s_pointerHandlersByWindow[aWindow];
+    std::shared_lock _{s_shadowHitTesterLock};
+    return s_shadowHitTesterByWindow[aWindow];
 }
 
-const Red::SharedPtr<Red::inkPointerHandler>& App::InkWidgetCollector::GetOverriddenPointerHandler(
-    Red::inkPointerHandler* aHandler)
+Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(
+    Red::inkHittestGrid* aHitTester)
 {
-    std::shared_lock _{s_pointerHandlerLock};
-    return s_pointerHandlersByHandler[aHandler];
+    std::shared_lock _{s_shadowHitTesterLock};
+    return s_shadowHitTesterByOrigin[aHitTester];
 }

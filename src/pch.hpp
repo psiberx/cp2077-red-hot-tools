@@ -42,7 +42,9 @@
 #include <RED4ext/Scripting/Natives/Generated/IDynamicTextureGenerator.hpp>
 #include <RED4ext/Scripting/Natives/Generated/IRenderResourceBlob.hpp>
 #include <RED4ext/Scripting/Natives/Generated/MorphTargetMesh.hpp>
+#include <RED4ext/Scripting/Natives/Generated/Point.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Quaternion.hpp>
+#include <RED4ext/Scripting/Natives/Generated/STextureGroupSetup.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Transform.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Vector3.hpp>
 #include <RED4ext/Scripting/Natives/Generated/community/CommunityTemplateData.hpp>
@@ -93,6 +95,7 @@
 #include <RED4ext/Scripting/Natives/Generated/ink/Rectangle.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/SpawningProcessor.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/StyleResourceWrapper.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ink/TextureAtlas.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/UserData.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/VirtualWindow.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/WatermarksLayer.hpp>

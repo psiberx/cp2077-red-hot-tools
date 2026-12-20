@@ -49,12 +49,10 @@ Red::Vector2 App::InkInspector::GetPointerScreenPosition()
 
 Red::inkRectangle App::InkInspector::GetWidgetDrawRect(const Red::Handle<Red::inkWidget>& aWidget)
 {
-    Red::inkRectangle drawRect{};
+    const auto drawArea = Red::GetWidgetDrawArea(aWidget);
 
-    if (const auto drawContext = Red::inkDrawContext::Resolve(aWidget))
-    {
-        Raw::inkDrawArea::GetBoundingRect(drawContext->drawArea, drawRect, true);
-    }
+    Red::inkRectangle drawRect{};
+    Raw::inkDrawArea::GetBoundingRect(drawArea, drawRect, true);
 
     return drawRect;
 }
