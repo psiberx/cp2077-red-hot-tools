@@ -5,12 +5,12 @@
 #include "Core/Facades/Container.hpp"
 #include "Red/EngineConfig.hpp"
 #include "Red/RawDynArray.hpp"
-#include "Red/ScriptBinder.hpp"
-#include "Red/ScriptBundle.hpp"
 #include "Red/ScriptCompiler.hpp"
-#include "Red/ScriptReport.hpp"
 #include "Red/ScriptValidator.hpp"
 #include "Red/Shared/GameEngine.hpp"
+#include "Red/Shared/ScriptBinder.hpp"
+#include "Red/Shared/ScriptBundle.hpp"
+#include "Red/Shared/ScriptReport.hpp"
 
 App::ScriptLoader::ScriptLoader(std::filesystem::path aSourceDir, std::filesystem::path aCachePath)
     : m_scriptSourceDir(std::move(aSourceDir))

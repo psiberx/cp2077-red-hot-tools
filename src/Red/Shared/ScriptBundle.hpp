@@ -1,14 +1,6 @@
 #pragma once
 
-#include <RED4ext/CName.hpp>
-#include <RED4ext/Containers/DynArray.hpp>
-#include <RED4ext/HashMap.hpp>
-#include <RED4ext/Memory/Allocators.hpp>
-#include <RED4ext/Mutex.hpp>
-#include <RED4ext/RTTITypes.hpp>
-#include <RED4ext/Scripting/CProperty.hpp>
-#include <RED4ext/Scripting/Functions.hpp>
-#include <RED4ext/SharedSpinLock.hpp>
+#include "Red/Shared/FileManager.hpp"
 
 namespace Red
 {
@@ -390,4 +382,57 @@ RED4EXT_ASSERT_OFFSET(ScriptBundle, dependencies, 0x188);
 RED4EXT_ASSERT_OFFSET(ScriptBundle, extraTypes, 0x198);
 RED4EXT_ASSERT_OFFSET(ScriptBundle, extraProperties, 0x1D0);
 RED4EXT_ASSERT_OFFSET(ScriptBundle, isScriptMod, 0x1F0);
+}
+
+namespace Raw::ScriptBundle
+{
+constexpr auto Construct = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBundle_ctor,
+    /* type = */ void (*)(Red::ScriptBundle* aBundle)>();
+
+constexpr auto Destruct = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBundle_dtor,
+    /* type = */ void (*)(Red::ScriptBundle* aBundle)>();
+
+constexpr auto Read = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBundle_Read,
+    /* type = */ bool (*)(Red::ScriptBundle* aBundle, Red::IFile* aFile)>();
+
+constexpr auto Collect = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBundle_Collect,
+    /* type = */ void (*)(const Red::ScriptBundle* aBundle, Red::DynArray<Red::ScriptDefinition*>& aDefinitions,
+                          bool aDeep)>();
+}
+
+namespace Red
+{
+inline ScriptBundle::ScriptBundle()
+{
+    Raw::ScriptBundle::Construct(this);
+}
+
+inline ScriptBundle::~ScriptBundle()
+{
+    Raw::ScriptBundle::Destruct(this);
+}
+
+inline bool ScriptBundle::Read(const CString& aPath)
+{
+    auto file = FileManager::Get()->CreateFileReader(aPath, 1);
+
+    if (!file)
+    {
+        return false;
+    }
+
+    return Raw::ScriptBundle::Read(this, file);
+}
+
+inline DynArray<ScriptDefinition*> ScriptBundle::Collect(bool aDeep) const
+{
+    DynArray<ScriptDefinition*> definitions;
+    Raw::ScriptBundle::Collect(this, definitions, aDeep);
+
+    return definitions;
+}
 }

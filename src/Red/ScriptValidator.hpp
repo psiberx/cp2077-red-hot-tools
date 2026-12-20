@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ScriptBundle.hpp"
-#include "ScriptReport.hpp"
+#include "Red/Shared/ScriptBundle.hpp"
+#include "Red/Shared/ScriptReport.hpp"
 
 namespace Red
 {

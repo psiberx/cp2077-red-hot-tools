@@ -101,7 +101,7 @@ constexpr uint32_t Entity_Uninitialize = 3596356635; // symbol: ent::Entity::Uni
 
 constexpr uint32_t GameObject_OnRequestComponents = 2699237869; // symbol: game::Object::OnRequestComponents
 
-constexpr uint32_t GameModService_OnReassembleAppearance = 3173980659; // symbol: gamemod::GameModService::OnReassembleAppearance(gamemod::GameModService *this, struct ent::Entity *a2)
+constexpr uint32_t GameModService_OnReassembleAppearance = 3173980659; // symbol: gamemod::GameModService::OnReassembleAppearance
 
 constexpr uint32_t EntityBuilder_ComponentsExtractionJob = 489494088; // job: EntityBuilder_ExtractComponents
 constexpr uint32_t EntityBuilder_ScheduleComponentsExtraction = 286399256; // symbol: ent::EntityBuilder::ScheduleComponentsExtraction
@@ -228,6 +228,8 @@ constexpr uint32_t JournalTree_ProcessJournalIndex = 2052144225; // symbol: game
 
 constexpr uint32_t Localization_LoadLipsyncs = 1488657506; // symbol: scn::SceneInstanceResources::LoadLipsyncMapping
 constexpr uint32_t Localization_LoadOnScreens = 3550098299;
+constexpr uint32_t Localization_LoadOnScreensAsync = 1898327480; // symbol: localizationPersistence::OnScreensRepositoryBase::LoadAsync
+constexpr uint32_t Localization_LoadOnScreensJob = 2343970148;
 constexpr uint32_t Localization_LoadSubtitles = 772484645;
 constexpr uint32_t Localization_LoadVoiceOvers = 4223669659;
 
@@ -320,6 +322,7 @@ constexpr uint32_t ScriptBinder_CreateBitfield = 487007291; // symbol: CScriptDa
 constexpr uint32_t ScriptBinder_CreateClass = 1040327137; // symbol: CScriptDataBinder::CreateClass
 constexpr uint32_t ScriptBinder_CreateEnum = 4171309343; // symbol: CScriptDataBinder::CreateEnum
 constexpr uint32_t ScriptBinder_CreateFunction = 777921665; // symbol: CScriptDataBinder::CreateFunction
+constexpr uint32_t ScriptBinder_CreateFunctions = 3449694775; // symbol: CScriptDataBinder::CreateFunctions
 constexpr uint32_t ScriptBinder_CreateProperties = 3630769678; // symbol: CScriptDataBinder::CreateClassProperties
 constexpr uint32_t ScriptBinder_ResolveNatives = 2952800760; // symbol: CScriptDataBinder::ResolveImports
 constexpr uint32_t ScriptBinder_ResolveTypes = 1666326197; // symbol: CScriptDataBinder::ResolveTypeRefs
@@ -372,6 +375,7 @@ constexpr uint32_t TweakDB_Init = 4053739225;
 constexpr uint32_t TweakDB_Load = 63182599; // symbol: game::data::TweakDB::LoadOptimized
 constexpr uint32_t TweakDB_TryLoad = 464332086; // symbol: game::data::TweakDBLoader::LoadMainBlob
 constexpr uint32_t TweakDBID_Derive = 4128708098;
+constexpr uint32_t TweakDBID_ToString = 3515162577;
 
 constexpr uint32_t VehicleController_ToggleAuxLights = 1883248814;
 constexpr uint32_t VehicleGarageComponent_LoadSummonSetup = 1159928678; // symbol: ResolveRttiType<THandle<game::device::Clearance>>

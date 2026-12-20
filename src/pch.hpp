@@ -20,10 +20,18 @@
 #include <RED4ext/RED4ext.hpp>
 
 #include <RED4ext/Buffer.hpp>
+#include <RED4ext/CName.hpp>
+#include <RED4ext/Containers/DynArray.hpp>
 #include <RED4ext/Containers/Span.hpp>
 #include <RED4ext/Containers/StaticArray.hpp>
+#include <RED4ext/HashMap.hpp>
+#include <RED4ext/Memory/Allocators.hpp>
+#include <RED4ext/Mutex.hpp>
+#include <RED4ext/RTTITypes.hpp>
 #include <RED4ext/ResourceDepot.hpp>
 #include <RED4ext/ResourceLoader.hpp>
+#include <RED4ext/Scripting/CProperty.hpp>
+#include <RED4ext/Scripting/Functions.hpp>
 #include <RED4ext/Scripting/Natives/Generated/Box.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CMaterialInstance.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CMesh.hpp>
@@ -185,6 +193,7 @@
 #include <RED4ext/Scripting/Natives/Generated/world/TerrainProxyMeshNode.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/WaterPatchNode.hpp>
 #include <RED4ext/Scripting/Natives/ScriptGameInstance.hpp>
+#include <RED4ext/SharedSpinLock.hpp>
 #include <RED4ext/StringView.hpp>
 
 #include <FileWatch.hpp>
