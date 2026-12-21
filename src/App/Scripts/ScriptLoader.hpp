@@ -8,6 +8,15 @@
 
 namespace App
 {
+template<typename T>
+struct DynArrayRaw
+{
+    T* entries;        // 00
+    uint32_t capacity; // 08
+    uint32_t size;     // 0C
+};
+RED4EXT_ASSERT_SIZE(DynArrayRaw<void*>, sizeof(Red::DynArray<void*>));
+
 class ScriptLoader
     : public Core::Feature
     , public Core::LoggingAgent

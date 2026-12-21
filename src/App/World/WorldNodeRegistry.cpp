@@ -1,6 +1,6 @@
 #include "WorldNodeRegistry.hpp"
-#include "Red/StreamingSector.hpp"
-#include "Red/WorldNode.hpp"
+#include "Red/Shared/StreamingSector.hpp"
+#include "Red/Shared/WorldNodeInstance.hpp"
 
 void App::WorldNodeRegistry::OnBootstrap()
 {

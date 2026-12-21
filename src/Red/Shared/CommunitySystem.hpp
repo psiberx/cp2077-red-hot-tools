@@ -36,6 +36,8 @@ RED4EXT_ASSERT_OFFSET(CommunityEntry, spawner, 0x30);
 
 struct Community
 {
+    using AllocatorType = Memory::DefaultAllocator;
+
     virtual void GetActiveEntityIDs(DynArray<EntityID>& aOut) const = 0;
     virtual uint32_t GetActiveEntityCount() const = 0;
     virtual bool IsOwnedEntity(EntityID aEntityID) = 0;
@@ -53,6 +55,8 @@ RED4EXT_ASSERT_OFFSET(Community, template_, 0x38);
 
 struct Spawner
 {
+    using AllocatorType = Memory::DefaultAllocator;
+
     virtual void GetActiveEntityIDs(DynArray<EntityID>& aOut) const = 0;
     virtual uint32_t GetActiveEntityCount() const = 0;
     virtual bool IsOwnedEntity(EntityID aEntityID) = 0;
@@ -99,9 +103,9 @@ constexpr auto ResetCommunity = Core::RawVFunc<
     /* type = */ void (Red::ICommunitySystem::*)(uint64_t aCommunityID, Red::CName aEntryName)>();
 
 constexpr auto GetCommunity = Core::RawVFunc<
-    /* addr = */ 0x230,
+    /* addr = */ 0x228,
     /* type = */ void* (Red::ICommunitySystem::*)(Red::WeakPtr<Red::Community>& aOut,
-                                                  uint64_t aCommunityID)>();
+                                                  const uint64_t& aCommunityID)>();
 
 constexpr auto ActivateSpawner = Core::RawVFunc<
     /* addr = */ 0x1D8,
@@ -119,7 +123,7 @@ constexpr auto GetSpawner = Core::RawVFunc<
     /* addr = */ 0x260,
     /* type = */ void* (Red::ICommunitySystem::*)(Red::WeakPtr<Red::Spawner>& aOut, uint64_t aSpawnerID)>();
 
-// constexpr auto Update = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::CommunitySystem_Update,
-//     /* type = */ void (*)(Red::ICommunitySystem* aSystem, bool a2)>();
+constexpr auto Update = Core::RawFunc<
+    /* addr = */ Red::AddressLib::CommunitySystem_Update,
+    /* type = */ void (*)(Red::ICommunitySystem* aSystem, bool a2)>();
 }

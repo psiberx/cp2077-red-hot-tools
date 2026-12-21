@@ -3,10 +3,9 @@
 #include "App/Scripts/ObjectRegistry.hpp"
 #include "App/Scripts/ScriptReporter.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/EngineConfig.hpp"
-#include "Red/RawDynArray.hpp"
 #include "Red/ScriptCompiler.hpp"
 #include "Red/ScriptValidator.hpp"
+#include "Red/Shared/EngineConfig.hpp"
 #include "Red/Shared/GameEngine.hpp"
 #include "Red/Shared/ScriptBinder.hpp"
 #include "Red/Shared/ScriptBundle.hpp"
@@ -274,8 +273,8 @@ bool App::ScriptLoader::HasScriptedProperties(Red::CClass* aClass)
 
 void App::ScriptLoader::ClearScriptedProperties(Red::CClass* aClass)
 {
-    auto* memberFuncs = reinterpret_cast<Red::RawDynArray<void>*>(&aClass->funcs);
-    auto* staticFuncs = reinterpret_cast<Red::RawDynArray<void>*>(&aClass->staticFuncs);
+    auto* memberFuncs = reinterpret_cast<DynArrayRaw<void>*>(&aClass->funcs);
+    auto* staticFuncs = reinterpret_cast<DynArrayRaw<void>*>(&aClass->staticFuncs);
     const auto numMemberFuncs = memberFuncs->size;
     const auto numStaticFuncs = staticFuncs->size;
 

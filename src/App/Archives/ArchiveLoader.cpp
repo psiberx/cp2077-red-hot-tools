@@ -1,8 +1,8 @@
 #include "ArchiveLoader.hpp"
-#include "Red/ResourceBank.hpp"
 #include "Red/Shared/FileSystem.hpp"
 #include "Red/Shared/GameEngine.hpp"
 #include "Red/Shared/JobQueue.hpp"
+#include "Red/Shared/ResourceBank.hpp"
 #include "Red/Shared/ResourceDepot.hpp"
 
 bool App::ArchiveLoader::SwapArchives(const std::filesystem::path& aArchiveHotDir)

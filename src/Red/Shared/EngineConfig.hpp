@@ -69,7 +69,7 @@ struct EngineConfigVar
 
 struct EngineConfigStore
 {
-    EngineConfigVar* GetVar(const StringView& aGroupPath, const StringView& aVarName);
+    EngineConfigVar* GetVar(const StringView& aGroupPath, const StringView& aVarName) const;
 
     HashMap<uint32_t, EngineConfigVar*> vars; // 00
     Mutex mutex;                              // 30
@@ -80,7 +80,7 @@ RED4EXT_ASSERT_OFFSET(EngineConfigStore, mutex, 0x30);
 
 struct EngineConfig
 {
-    EngineConfigVar* GetVar(const StringView& aGroupPathPath, const StringView& aVarName);
+    EngineConfigVar* GetVar(const StringView& aGroupPathPath, const StringView& aVarName) const;
 
     template<typename T>
     requires EngineConfigVarTypeMapping<T>::value
@@ -138,7 +138,7 @@ namespace Raw::EngineConfigStore
 {
 constexpr auto GetVar = Core::RawFunc<
     /* addr = */ Red::AddressLib::EngineConfigStore_GetVar,
-    /* type = */ Red::EngineConfigVar* (*)(Red::EngineConfigStore* aStore, uint32_t aGroupHash,
+    /* type = */ Red::EngineConfigVar* (*)(const Red::EngineConfigStore* aStore, uint32_t aGroupHash,
                                            const Red::StringView& aVarName)>();
 }
 
@@ -151,12 +151,12 @@ constexpr auto GetInstance = Core::RawFunc<
 
 namespace Red
 {
-inline EngineConfigVar* EngineConfigStore::GetVar(const StringView& aGroupPath, const StringView& aOption)
+inline EngineConfigVar* EngineConfigStore::GetVar(const StringView& aGroupPath, const StringView& aVarName) const
 {
-    return Raw::EngineConfigStore::GetVar(this, FNV1a32(aGroupPath.Data()), aOption);
+    return Raw::EngineConfigStore::GetVar(this, FNV1a32(aGroupPath.Data()), aVarName);
 }
 
-inline EngineConfigVar* EngineConfig::GetVar(const StringView& aGroupPath, const StringView& aVarName)
+inline EngineConfigVar* EngineConfig::GetVar(const StringView& aGroupPath, const StringView& aVarName) const
 {
     return Raw::EngineConfigStore::GetVar(store, FNV1a32(aGroupPath.Data()), aVarName);
 }

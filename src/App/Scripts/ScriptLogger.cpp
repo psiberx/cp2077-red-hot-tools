@@ -1,5 +1,5 @@
 #include "ScriptLogger.hpp"
-#include "Red/Logger.hpp"
+#include "Red/Logging.hpp"
 
 void App::ScriptLogger::OnBootstrap()
 {

@@ -2,13 +2,15 @@
 #include "Core/Facades/Container.hpp"
 #include "Core/Facades/Log.hpp"
 #include "Red/CameraSystem.hpp"
-#include "Red/CommunitySystem.hpp"
-#include "Red/Shared/NodeRef.hpp"
 #include "Red/Math.hpp"
+#include "Red/Shared/CommunitySystem.hpp"
+#include "Red/Shared/NodeRef.hpp"
 #include "Red/Shared/Physics.hpp"
-#include "Red/Rendering.hpp"
-#include "Red/StreamingSystem.hpp"
-#include "Red/WorldNode.hpp"
+#include "Red/Shared/Rendering.hpp"
+#include "Red/Shared/StreamingSystem.hpp"
+#include "Red/Shared/WorldNode.hpp"
+#include "Red/Shared/WorldNodeBuffer.hpp"
+#include "Red/Shared/WorldNodeInstance.hpp"
 
 void App::WorldInspector::OnInitialize(const Red::JobHandle& aJob)
 {
@@ -190,7 +192,7 @@ void App::WorldInspector::UpdateStreamedNodes()
             if (meshResource)
             {
                 auto& occluderNode = Red::Cast<Red::worldInstancedOccluderNode>(nodeDefinition);
-                auto& occluderInstances = Raw::WorldInstancedOccluderNode::Instances::Ref(nodeDefinition);
+                auto& occluderInstances = occluderNode->worldTransforms;
 
                 streamedNode.actors.reserve(occluderInstances.Size());
 
