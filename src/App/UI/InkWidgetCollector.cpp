@@ -170,7 +170,7 @@ void App::InkWidgetCollector::OnHitTesterAssign(Red::inkHittestGridPtr& aLhs, Re
 
 void App::InkWidgetCollector::OnWidgetDraw(Red::inkWidget* aWidget, Red::inkDrawArguments& aDrawArgs)
 {
-    if (Red::IsEffectivelyVisibleWidget(aWidget))
+    if (aDrawArgs.hitTester && Red::IsEffectivelyVisibleWidget(aWidget))
     {
         if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
         {
@@ -185,9 +185,9 @@ void App::InkWidgetCollector::OnCacheWidgetDraw(Red::inkWidget* aWidget, Red::Ha
 {
     if (aDrawArgs.hitTester)
     {
-        if (const auto& customHitTester = Raw::inkCacheWidget::HitTester::Ref(aWidget))
+        if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
         {
-            if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
+            if (const auto& customHitTester = Raw::inkCacheWidget::HitTester::Ref(aWidget))
             {
                 shadowHitTster->InsertCustomHitTester(customHitTester, aDrawArgs.hitTesterIndex);
             }
@@ -199,9 +199,9 @@ void App::InkWidgetCollector::OnViewportWidgetDraw(Red::inkWidget* aWidget, Red:
 {
     if (aDrawArgs.hitTester)
     {
-        if (const auto& customHitTester = Raw::inkViewportWidget::HitTester::Ref(aWidget))
+        if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
         {
-            if (const auto shadowHitTster = GetShadowHitTester(aDrawArgs.hitTester))
+            if (const auto& customHitTester = Raw::inkViewportWidget::HitTester::Ref(aWidget))
             {
                 shadowHitTster->InsertCustomHitTester(customHitTester, aDrawArgs.hitTesterIndex);
             }
@@ -558,16 +558,30 @@ void App::InkWidgetCollector::EnsurePointerInput()
     TogglePointerInput(true);
 }
 
-Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(
-    Red::inkWindow* aWindow)
+Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(Red::inkWindow* aWindow)
 {
     std::shared_lock _{s_shadowHitTesterLock};
-    return s_shadowHitTesterByWindow[aWindow];
+
+    auto it = s_shadowHitTesterByWindow.find(aWindow);
+
+    if (it == s_shadowHitTesterByWindow.end())
+    {
+        return {};
+    }
+
+    return it.value();
 }
 
-Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(
-    Red::inkHittestGrid* aHitTester)
+Red::inkHittestGridPtr App::InkWidgetCollector::GetShadowHitTester(Red::inkHittestGrid* aHitTester)
 {
     std::shared_lock _{s_shadowHitTesterLock};
-    return s_shadowHitTesterByOrigin[aHitTester];
+
+    auto it = s_shadowHitTesterByOrigin.find(aHitTester);
+
+    if (it == s_shadowHitTesterByOrigin.end())
+    {
+        return {};
+    }
+
+    return it.value();
 }
