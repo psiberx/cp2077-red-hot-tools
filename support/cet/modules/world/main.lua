@@ -1779,6 +1779,7 @@ local viewState = {
     inspectorFilter = '',
     inspectorFilterActive = nil,
     watcherFilter = '',
+    appearanceFilter = '',
 }
 
 local viewStyle = {
@@ -1876,6 +1877,10 @@ function view.initializeStyle()
         viewStyle.scannerDistanceWidth = 85 * viewStyle.viewScale
         viewStyle.scannerStatsWidth = ImGui.CalcTextSize('0000 / 0000') * viewStyle.viewScale
 
+        viewStyle.appearanceFilterHeight = ImGui.GetFrameHeight()
+        viewStyle.appearanceButtonSize = ImGui.GetFrameHeight()
+        viewStyle.appearanceItemSpacing = 2 * viewStyle.viewScale
+
         viewStyle.settingsShortInputWidth = 80 * viewStyle.viewScale
         viewStyle.settingsMiddleInputWidth = 90 * viewStyle.viewScale
         viewStyle.settingsShortComboRowWidth = 160 * viewStyle.viewScale
@@ -1886,6 +1891,8 @@ function view.initializeStyle()
         viewStyle.defaultFrameBg = ImGui.GetColorU32(ImGuiCol.FrameBg, 1)
         viewStyle.defaultFramePaddingX = ImGui.GetStyle().FramePadding.x
         viewStyle.defaultFramePaddingY = ImGui.GetStyle().FramePadding.y
+        viewStyle.defaultScrollBarSize = ImGui.GetStyle().ScrollbarSize
+        viewStyle.defaultLineHeight = ImGui.GetTextLineHeightWithSpacing()
     end
 end
 
@@ -2076,6 +2083,186 @@ function view.formatComponentSource(data)
     return data.sourceAppearance .. ' @ ' .. data.sourcePath
 end
 
+function view.isValidMeshAppearance(data)
+    return isNotEmpty(data.meshPath)
+end
+
+function view.resolveMeshAppearances(data)
+    local appearances = view.meshAppearanceCache[data.meshPath]
+
+    if not appearances then
+        appearances = {}
+        if IsDefined(data.component) then
+            for _, appearance in ipairs(RedHotTools.GetComponentAppearances(data.component)) do
+                table.insert(appearances, appearance.value)
+            end
+        end
+        if #appearances > 0 then
+            view.meshAppearanceCache[data.meshPath] = appearances
+        end
+    end
+
+    return appearances
+end
+
+function view.applyMeshAppearance(data, appearance)
+    if not IsDefined(data.component) then
+        return
+    end
+
+    if data.component.meshAppearance.value == appearance then
+        return
+    end
+
+    data.meshAppearance = appearance
+    data.component.meshAppearance = appearance
+
+    RedHotTools.LoadComponentAppearance(data.component)
+end
+
+function view.cycleMeshAppearance(data, direction)
+    local appearances = view.resolveMeshAppearances(data)
+
+    if #appearances == 0 then
+        return
+    end
+
+    local index = 0
+    for i, appearance in ipairs(appearances) do
+        if appearance == data.meshAppearance then
+            index = i
+            break
+        end
+    end
+
+    index = index + direction
+    if index < 1 then
+        index = #appearances
+    elseif index > #appearances then
+        index = 1
+    end
+
+    view.applyMeshAppearance(data, appearances[index])
+end
+
+function view.drawAppearanceSelector(data, field)
+    ImGui.SameLine()
+
+    local value = data[field.name]
+
+    if not IsDefined(data.component) then
+        ImGui.Text(value)
+
+        if ImGui.IsItemClicked(ImGuiMouseButton.Middle) then
+            ImGui.SetClipboardText(value)
+        end
+
+        return
+    end
+
+    local popupID = '##RHT:WorldTools:AppearancePopup'
+    local filterHint = 'Filter...'
+    local appearances = view.resolveMeshAppearances(data)
+
+    ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, 0, 0)
+    ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 0)
+    ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0)
+    ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, viewStyle.appearanceItemSpacing, viewStyle.appearanceItemSpacing)
+    ImGui.PushStyleColor(ImGuiCol.Button, 0)
+    ImGui.PushStyleColor(ImGuiCol.ButtonHovered, viewStyle.defaultFrameBg)
+    ImGui.PushStyleColor(ImGuiCol.ButtonActive, viewStyle.defaultFrameBg)
+
+    local startX = ImGui.GetCursorPosX()
+    local rowRightX = startX + ImGuiEx.GetContentRegionAvailWidth()
+    local arrowWidth = viewStyle.appearanceButtonSize
+    local arrowSpacing = viewStyle.appearanceItemSpacing
+    local arrowNextX = rowRightX - arrowWidth
+    local arrowPrevX = arrowNextX - arrowWidth
+    local valueMaxWidth = arrowPrevX - startX - arrowWidth - arrowSpacing * 2
+    local popupPaddingX = viewStyle.windowPaddingX
+    local popupPaddingY = viewStyle.windowPaddingY
+    local maxVisibleItems = 15
+    local maxPopupHeight = viewStyle.appearanceFilterHeight + viewStyle.defaultLineHeight * maxVisibleItems + popupPaddingY * 2
+    local minPopupWidth = ImGui.CalcTextSize(filterHint) + viewStyle.defaultFramePaddingX * 2
+    for _, appearance in ipairs(appearances) do
+        local appearanceWidth = ImGui.CalcTextSize(appearance)
+        minPopupWidth = math.max(minPopupWidth, appearanceWidth)
+    end
+    minPopupWidth = minPopupWidth + popupPaddingX * 2 + viewStyle.defaultScrollBarSize
+
+    local label = ImGuiEx.TruncateText(value, valueMaxWidth)
+
+    ImGui.Text(label)
+    if label ~= value and ImGui.IsItemHovered() then
+        ImGui.SetTooltip(value)
+    end
+    if ImGui.IsItemClicked(ImGuiMouseButton.Middle) then
+        ImGui.SetClipboardText(value)
+    end
+
+    ImGui.SameLine()
+    local openMenu = ImGui.ArrowButton('##AppearanceMenu', ImGuiDir.Down)
+
+    ImGui.SameLine()
+    ImGui.SetCursorPosX(arrowPrevX)
+    if ImGui.ArrowButton('##AppearancePrev', ImGuiDir.Left) then
+        view.cycleMeshAppearance(data, -1)
+    end
+
+    ImGui.SameLine()
+    ImGui.SetCursorPosX(arrowNextX)
+    if ImGui.ArrowButton('##AppearanceNext', ImGuiDir.Right) then
+        view.cycleMeshAppearance(data, 1)
+    end
+
+    ImGui.PopStyleColor(3)
+    ImGui.PopStyleVar(4)
+
+    if openMenu then
+        viewState.appearanceFilter = ''
+        ImGui.OpenPopup(popupID)
+    end
+
+    ImGui.SetNextWindowSizeConstraints(minPopupWidth, 0, 0, maxPopupHeight)
+    ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, popupPaddingX, popupPaddingY)
+
+    if ImGui.BeginPopup(popupID) then
+        ImGui.SetNextItemWidth(-1)
+
+        if ImGui.IsWindowAppearing() then
+            ImGui.SetKeyboardFocusHere()
+        end
+
+        local filterText, filterChanged = ImGui.InputTextWithHint('##AppearanceFilter', filterHint, viewState.appearanceFilter, view.maxInputLen)
+        if filterChanged then
+            viewState.appearanceFilter = ImGuiEx.SanitizeInputText(filterText)
+            ImGui.SetScrollY(0)
+        end
+
+        local numFilteredItems = 0
+        local appearanceQuery = viewState.appearanceFilter:lower()
+        for _, appearance in ipairs(appearances) do
+            if isEmpty(appearanceQuery) or appearance:lower():find(appearanceQuery, 1, true) then
+                ImGui.Selectable(appearance, appearance == data[field.name], ImGuiSelectableFlags.None)
+                if ImGui.IsItemClicked() then
+                    view.applyMeshAppearance(data, appearance)
+                end
+                numFilteredItems = numFilteredItems + 1
+            end
+        end
+
+        if numFilteredItems == 0 then
+            ImGui.PushStyleColor(ImGuiCol.Text, viewStyle.mutedTextColor)
+            ImGui.Text(#appearances == 0 and 'No appearances' or 'No matches')
+            ImGui.PopStyleColor()
+        end
+
+        ImGui.EndPopup()
+    end
+
+    ImGui.PopStyleVar()
+end
+
 function view.isValidNodeIndex(data)
     return type(data.instanceIndex) == 'number' and data.instanceIndex >= 0
         and type(data.instanceCount) == 'number' and data.instanceCount > 0
@@ -2223,7 +2410,7 @@ view.componentSchema = {
     { name = 'animGraphPath', label = 'Graph:', wrap = true },
     { name = 'morphPath', label = 'Morph Target:', wrap = true },
     { name = 'meshPath', label = 'Mesh:', wrap = true },
-    { name = 'meshAppearance', label = 'Appearance:', wrap = true },
+    { name = 'meshAppearance', label = 'Appearance:', render = view.drawAppearanceSelector, validate = view.isValidMeshAppearance },
     { name = 'chunkMask', label = 'Chunk Mask:', render = view.drawBitEditor, validate = view.isValidChunkMask },
     { name = 'effects', label = 'Effects:', format = view.formatArrayField, validate = view.isValidArrayField, wrap = true },
     { name = 'source', label = 'Source:', format = view.formatComponentSource, validate = view.isValidComponentSource, wrap = true },
