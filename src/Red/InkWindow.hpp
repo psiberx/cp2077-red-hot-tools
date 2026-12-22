@@ -35,7 +35,7 @@ constexpr auto SetPointerWidget = Core::RawFunc<
 namespace Raw::inkVirtualCursor
 {
 constexpr auto SetCursorVisibility = Core::RawFunc<
-    /* addr = */ Red::AddressLib::inkVirtualCursor_SetCursorVisibility,
+    /* addr = */ Red::AddressLib::InkVirtualCursor_SetCursorVisibility,
     /* type = */ void (*)(Red::inkVirtualCursor* aCursor, bool aVisible)>();
 }
 

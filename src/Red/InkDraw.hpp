@@ -77,19 +77,19 @@ RED4EXT_ASSERT_OFFSET(inkDrawArguments, hitTesterIndex, 0x74);
 namespace Raw::inkHittestGrid
 {
 constexpr auto Create = Core::RawFunc<
-    /* addr = */ Red::AddressLib::inkHittestGrid_Create,
+    /* addr = */ Red::AddressLib::InkHittestGrid_Create,
     /* type = */ void (*)(Red::inkHittestGridPtr& aOut)>();
 
 constexpr auto Assign = Core::RawFunc<
-    /* addr = */ Red::AddressLib::inkHittestGrid_Assign,
+    /* addr = */ Red::AddressLib::InkHittestGrid_Assign,
     /* type = */ void* (*)(Red::inkHittestGridPtr& aLhs, Red::inkHittestGridPtr& aRhs)>();
 
 constexpr auto ClearGrid = Core::RawFunc<
-    /* addr = */ Red::AddressLib::inkHittestGrid_ClearGrid,
+    /* addr = */ Red::AddressLib::InkHittestGrid_ClearGrid,
     /* type = */ void (*)(Red::inkHittestGrid* aHitTester, const Red::Point& aArea)>();
 
 constexpr auto InsertWidget = Core::RawFunc<
-    /* addr = */ Red::AddressLib::inkHittestGrid_InsertWidget,
+    /* addr = */ Red::AddressLib::InkHittestGrid_InsertWidget,
     /* type = */ int32_t (*)(Red::inkHittestGrid* aHitTester, int32_t aParentIndex, bool aVisible,
                              bool aAffectsLayoutWhenHidden, const Red::inkArrangedWidget& aWidget,
                              const Red::RectF& aClipRect)>();
