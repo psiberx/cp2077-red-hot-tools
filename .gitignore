@@ -2,11 +2,10 @@
 /.vs
 /.vscode
 /.xmake
-/build
+/build/*
+!/build/config/
 /dev
 /src/App/Staging
-/src/App/Project.hpp
-/src/App/Version.rc
 /support/cet/**/.*
 /support/cet/*.log
 /support/cet/*.sqlite3
@@ -15,6 +14,6 @@
 /support/vscode/*.log
 /support/vscode/*.vsix
 ~$*
-*.local.md
+*.local.*
+*.lock
 *.log
-CMakeLists.txt

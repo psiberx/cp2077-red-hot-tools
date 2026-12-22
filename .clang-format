@@ -14,6 +14,7 @@ SpaceAfterTemplateKeyword: false
 IndentCaseLabels: false
 BreakBeforeBraces: Custom
 FixNamespaceComments: false
+AlignEscapedNewlines: DontAlign
 BraceWrapping:
     AfterCaseLabel: true
     AfterClass: true

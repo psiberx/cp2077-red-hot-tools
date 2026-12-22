@@ -157,7 +157,7 @@ end
 
 local function initializeViewData()
     viewState.pluginVersion = RedHotTools.Version()
-    viewState.guiVersion = loadfile('version.lua')()
+    viewState.guiVersion = viewState.pluginVersion
 end
 
 function privateApi.canCloseTools()
